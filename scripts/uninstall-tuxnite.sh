@@ -1,5 +1,7 @@
 #!/bin/bash
 # TuxNite Uninstallation Script
+# Usage: curl -fsSL https://raw.githubusercontent.com/mikelzarb013/TuxNite/main/scripts/uninstall-tuxnite.sh | bash
+#        curl -fsSL ... | bash -s -- -y    # Non-interactive mode
 
 set -euo pipefail
 
@@ -15,6 +17,37 @@ log_warning() { echo -e "${YELLOW}[WARNING]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 INSTALL_PREFIX="/usr/local"
+AUTO_YES=false
+
+# Parse arguments
+for arg in "$@"; do
+    case $arg in
+        -y|--yes)
+            AUTO_YES=true
+            ;;
+        -h|--help)
+            echo "Usage: $0 [-y|--yes]"
+            echo "  -y, --yes    Non-interactive mode (auto-confirm all prompts)"
+            exit 0
+            ;;
+    esac
+done
+
+# Check if running in non-interactive mode (piped from curl)
+if [[ ! -t 0 ]]; then
+    AUTO_YES=true
+fi
+
+confirm() {
+    local prompt="$1"
+    if [[ "$AUTO_YES" == true ]]; then
+        echo "$prompt [y/N] y (auto)"
+        return 0
+    fi
+    read -p "$prompt (y/N) " -n 1 -r
+    echo
+    [[ $REPLY =~ ^[Yy]$ ]]
+}
 
 main() {
     echo "=========================================="
@@ -22,9 +55,7 @@ main() {
     echo "=========================================="
     echo
     
-    read -p "This will remove TuxNite but keep Waydroid and your Android data. Continue? (y/N) " -n 1 -r
-    echo
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+    if ! confirm "This will remove TuxNite but keep Waydroid and your Android data. Continue?"; then
         exit 0
     fi
     
@@ -71,9 +102,7 @@ main() {
     
     # Ask about user data
     echo
-    read -p "Remove user configuration and data? (~/.config/tuxnite, ~/.local/share/tuxnite, ~/.cache/tuxnite) (y/N) " -n 1 -r
-    echo
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
+    if confirm "Remove user configuration and data? (~/.config/tuxnite, ~/.local/share/tuxnite, ~/.cache/tuxnite)"; then
         log_info "Removing user data..."
         rm -rf "$HOME/.config/tuxnite"
         rm -rf "$HOME/.local/share/tuxnite"
@@ -85,9 +114,7 @@ main() {
     
     # Ask about Waydroid
     echo
-    read -p "Also remove Waydroid and all Android data? (y/N) " -n 1 -r
-    echo
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
+    if confirm "Also remove Waydroid and all Android data?"; then
         log_warning "Removing Waydroid..."
         systemctl --user stop waydroid-container.service 2>/dev/null || true
         systemctl --user disable waydroid-container.service 2>/dev/null || true
