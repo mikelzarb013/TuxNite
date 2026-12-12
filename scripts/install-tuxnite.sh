@@ -80,7 +80,9 @@ install_dependencies() {
             # Add Waydroid repository for Debian
             if ! grep -q "waydroid" /etc/apt/sources.list.d/*.list 2>/dev/null; then
                 sudo apt install -y -qq curl gnupg2
-                echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id/ stable main' | \
+                # Get Debian codename for Waydroid repo
+                local debian_codename=$(source /etc/os-release && echo "$VERSION_CODENAME")
+                echo "deb [arch=amd64 signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id/ $debian_codename main" | \
                     sudo tee /etc/apt/sources.list.d/waydroid.list > /dev/null
                 curl -fsSL https://repo.waydro.id/waydroid.gpg | \
                     sudo gpg --dearmor -o /usr/share/keyrings/waydroid.gpg
