@@ -3,11 +3,11 @@
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::{info, error, debug};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct PerformanceManager {
     state: Arc<DaemonStateManager>,
@@ -16,7 +16,7 @@ pub struct PerformanceManager {
 }
 
 impl PerformanceManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         let config = PerformanceConfig::default();
         
         let manager = Self {
@@ -39,13 +39,13 @@ impl PerformanceManager {
         self.config.read().await.clone()
     }
 
-    pub async fn set_profile(&self, profile: PerformanceProfile) -> Result<()> {
+    pub async fn set_profile(&self, profile: PerformanceProfile) -> tuxnite_shared::error::Result<()> {
         info!("Setting performance profile to {:?}", profile);
         self.apply_preset(profile).await
     }
 
-    async fn apply_preset(&self, profile: PerformanceProfile) -> Result<()> {
-        let mut config = match profile {
+    async fn apply_preset(&self, profile: PerformanceProfile) -> tuxnite_shared::error::Result<()> {
+        let config = match profile {
             PerformanceProfile::Maximum => PerformanceConfig {
                 profile: PerformanceProfile::Maximum,
                 cpu_cores: 0,  // Auto = all - 1
@@ -103,7 +103,7 @@ impl PerformanceManager {
         Ok(())
     }
 
-    pub async fn apply_config(&self, config: PerformanceConfig) -> Result<()> {
+    pub async fn apply_config(&self, config: PerformanceConfig) -> tuxnite_shared::error::Result<()> {
         if config.profile != PerformanceProfile::Custom {
             return self.apply_preset(config.profile).await;
         }
@@ -119,7 +119,7 @@ impl PerformanceManager {
         Ok(())
     }
 
-    async fn apply_cpu_governor(governor: &str) -> Result<()> {
+    async fn apply_cpu_governor(governor: &str) -> tuxnite_shared::error::Result<()> {
         if governor == "auto" {
             return Ok(());
         }
@@ -141,7 +141,7 @@ impl PerformanceManager {
         Ok(())
     }
 
-    async fn apply_cpu_epp(epp: &str) -> Result<()> {
+    async fn apply_cpu_epp(epp: &str) -> tuxnite_shared::error::Result<()> {
         if epp == "auto" {
             return Ok(());
         }
@@ -162,7 +162,7 @@ impl PerformanceManager {
         Ok(())
     }
 
-    async fn apply_ram_limit(ram_mb: u64) -> Result<()> {
+    async fn apply_ram_limit(ram_mb: u64) -> tuxnite_shared::error::Result<()> {
         if ram_mb == 0 {
             return Ok(());
         }
@@ -183,7 +183,7 @@ impl PerformanceManager {
         Ok(())
     }
 
-    async fn apply_cpu_affinity(affinity: &[u32]) -> Result<()> {
+    async fn apply_cpu_affinity(affinity: &[u32]) -> tuxnite_shared::error::Result<()> {
         if affinity.is_empty() {
             return Ok(());
         }
@@ -198,7 +198,7 @@ impl PerformanceManager {
         Ok(())
     }
 
-    pub async fn set_cpu_cores(&self, cores: u32) -> Result<()> {
+    pub async fn set_cpu_cores(&self, cores: u32) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.cpu_cores = cores;
         
@@ -209,7 +209,7 @@ impl PerformanceManager {
         Ok(())
     }
 
-    pub async fn set_ram_mb(&self, ram_mb: u64) -> Result<()> {
+    pub async fn set_ram_mb(&self, ram_mb: u64) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.ram_mb = ram_mb;
         
@@ -220,21 +220,21 @@ impl PerformanceManager {
         Ok(())
     }
 
-    pub async fn set_cpu_governor(&self, governor: String) -> Result<()> {
+    pub async fn set_cpu_governor(&self, governor: String) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.cpu_governor = governor.clone();
         config.profile = PerformanceProfile::Custom;
         Self::apply_cpu_governor(&governor).await
     }
 
-    pub async fn set_cpu_epp(&self, epp: String) -> Result<()> {
+    pub async fn set_cpu_epp(&self, epp: String) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.cpu_epp = epp.clone();
         config.profile = PerformanceProfile::Custom;
         Self::apply_cpu_epp(&epp).await
     }
 
-    pub async fn set_background_apps_limit(&self, limit: String) -> Result<()> {
+    pub async fn set_background_apps_limit(&self, limit: String) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.background_apps_limit = limit.clone();
         config.profile = PerformanceProfile::Custom;

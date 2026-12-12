@@ -1,29 +1,30 @@
 //! Graphics Backend Manager - GPU detection and backend configuration
 
 use std::sync::Arc;
+use tokio::sync::RwLock;
 use tracing::{info, error, debug, warn};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct GraphicsManager {
     state: Arc<DaemonStateManager>,
     signals: Arc<SignalEmitter>,
-    active_backend: GraphicsBackend,
+    active_backend: RwLock<GraphicsBackend>,
     gpu_info: GpuInfo,
 }
 
 impl GraphicsManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         let gpu_info = Self::detect_gpu().await;
         let backend = Self::select_best_backend(&gpu_info).await;
         
         let manager = Self {
             state,
             signals,
-            active_backend: backend,
+            active_backend: RwLock::new(backend),
             gpu_info,
         };
 
@@ -93,14 +94,14 @@ impl GraphicsManager {
     async fn select_best_backend(gpu_info: &GpuInfo) -> GraphicsBackend {
         match gpu_info.vendor {
             GpuVendor::Amd => {
-                if gpu_info.venus_available && gpu_info.vulkan_version >= "1.3" {
+                if gpu_info.venus_available && gpu_info.vulkan_version.as_str() >= "1.3" {
                     GraphicsBackend::Venus
                 } else {
                     GraphicsBackend::VirGL
                 }
             }
             GpuVendor::Intel => {
-                if gpu_info.venus_available && gpu_info.vulkan_version >= "1.3" {
+                if gpu_info.venus_available && gpu_info.vulkan_version.as_str() >= "1.3" {
                     GraphicsBackend::Venus
                 } else {
                     GraphicsBackend::VirGL
@@ -131,7 +132,7 @@ impl GraphicsManager {
         run_command("nvidia-smi", &[]).is_ok()
     }
 
-    async fn apply_backend_config(&self, backend: GraphicsBackend) -> Result<()> {
+    async fn apply_backend_config(&self, backend: GraphicsBackend) -> tuxnite_shared::error::Result<()> {
         info!("Applying graphics backend configuration: {:?}", backend);
 
         match backend {
@@ -172,7 +173,7 @@ impl GraphicsManager {
 
         // Set shader cache
         if self.gpu_info.venus_available {
-            std::env::set_var("MESA_SHADER_CACHE_DIR", crate::cache_dir().join("mesa"));
+            std::env::set_var("MESA_SHADER_CACHE_DIR", tuxnite_shared::cache_dir().join("mesa"));
         }
 
         // Restart container to apply graphics changes
@@ -181,7 +182,7 @@ impl GraphicsManager {
         Ok(())
     }
 
-    async fn restart_container(&self) -> Result<()> {
+    async fn restart_container(&self) -> tuxnite_shared::error::Result<()> {
         stop_waydroid_session()?;
         restart_waydroid_container()?;
         tokio::time::sleep(tokio::time::Duration::from_secs(3)).await;
@@ -190,17 +191,17 @@ impl GraphicsManager {
     }
 
     pub async fn get_active_backend(&self) -> GraphicsBackend {
-        self.active_backend
+        *self.active_backend.read().await
     }
 
-    pub async fn set_backend(&self, backend: GraphicsBackend) -> Result<()> {
+    pub async fn set_backend(&self, backend: GraphicsBackend) -> tuxnite_shared::error::Result<()> {
         info!("Setting graphics backend to {:?}", backend);
         self.apply_backend_config(backend).await?;
-        self.active_backend = backend;
+        *self.active_backend.write().await = backend;
         Ok(())
     }
 
-    pub async fn get_available_backends(&self) -> Result<Vec<GraphicsBackend>> {
+    pub async fn get_available_backends(&self) -> tuxnite_shared::error::Result<Vec<GraphicsBackend>> {
         let mut backends = vec![GraphicsBackend::Auto];
         
         // Check what's available

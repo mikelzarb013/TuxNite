@@ -3,11 +3,11 @@
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::{info, error, debug};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct VirtualizationManager {
     state: Arc<DaemonStateManager>,
@@ -16,7 +16,7 @@ pub struct VirtualizationManager {
 }
 
 impl VirtualizationManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         Ok(Self {
             state,
             signals,
@@ -24,7 +24,7 @@ impl VirtualizationManager {
         })
     }
 
-    pub async fn start_android(&self) -> Result<()> {
+    pub async fn start_android(&self) -> tuxnite_shared::error::Result<()> {
         info!("Starting Android container via Waydroid");
         
         // Ensure container service is running
@@ -53,7 +53,7 @@ impl VirtualizationManager {
         Ok(())
     }
 
-    pub async fn stop_android(&self) -> Result<()> {
+    pub async fn stop_android(&self) -> tuxnite_shared::error::Result<()> {
         info!("Stopping Android container");
         
         if is_waydroid_session_running() {
@@ -70,19 +70,19 @@ impl VirtualizationManager {
         Ok(())
     }
 
-    pub async fn restart_android(&self) -> Result<()> {
+    pub async fn restart_android(&self) -> tuxnite_shared::error::Result<()> {
         self.stop_android().await?;
         tokio::time::sleep(tokio::time::Duration::from_secs(3)).await;
         self.start_android().await
     }
 
-    pub async fn init_waydroid(&self, image_type: &str) -> Result<()> {
+    pub async fn init_waydroid(&self, image_type: &str) -> tuxnite_shared::error::Result<()> {
         info!("Initializing Waydroid with {} image", image_type);
         init_waydroid(image_type, true)?;
         Ok(())
     }
 
-    pub async fn upgrade_waydroid(&self) -> Result<()> {
+    pub async fn upgrade_waydroid(&self) -> tuxnite_shared::error::Result<()> {
         info!("Upgrading Waydroid images");
         upgrade_waydroid()?;
         Ok(())

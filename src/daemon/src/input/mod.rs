@@ -3,11 +3,11 @@
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::{info, error, debug};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct InputManager {
     state: Arc<DaemonStateManager>,
@@ -16,7 +16,7 @@ pub struct InputManager {
 }
 
 impl InputManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         let config = InputConfig::default();
         
         Ok(Self {
@@ -30,7 +30,7 @@ impl InputManager {
         self.config.read().await.clone()
     }
 
-    pub async fn apply_config(&self, config: InputConfig) -> Result<()> {
+    pub async fn apply_config(&self, config: InputConfig) -> tuxnite_shared::error::Result<()> {
         info!("Applying input config: profile={}", config.key_mapping_profile);
         
         // Load key mapping profile
@@ -50,8 +50,8 @@ impl InputManager {
         Ok(())
     }
 
-    async fn load_profile(&self, profile_name: &str) -> Result<()> {
-        let profile_path = crate::data_dir().join("profiles").join(format!("{}.toml", profile_name));
+    async fn load_profile(&self, profile_name: &str) -> tuxnite_shared::error::Result<()> {
+        let profile_path = tuxnite_shared::data_dir().join("profiles").join(format!("{}.toml", profile_name));
         
         if !profile_path.exists() {
             // Create default profile if not exists
@@ -62,7 +62,7 @@ impl InputManager {
         Ok(())
     }
 
-    async fn create_default_profile(&self, path: &std::path::Path) -> Result<()> {
+    async fn create_default_profile(&self, path: &std::path::Path) -> tuxnite_shared::error::Result<()> {
         let default_profile = r#"
 [metadata]
 name = "Default"
@@ -103,36 +103,36 @@ key = { Btn = 2 }
         Ok(())
     }
 
-    pub async fn set_mouse_sensitivity(&self, sensitivity: f64) -> Result<()> {
+    pub async fn set_mouse_sensitivity(&self, sensitivity: f64) -> tuxnite_shared::error::Result<()> {
         // This would configure the keymapper sensitivity
         info!("Setting mouse sensitivity to {}", sensitivity);
         Ok(())
     }
 
-    pub async fn set_mouse_acceleration(&self, enabled: bool) -> Result<()> {
+    pub async fn set_mouse_acceleration(&self, enabled: bool) -> tuxnite_shared::error::Result<()> {
         info!("Setting mouse acceleration to {}", enabled);
         Ok(())
     }
 
-    pub async fn set_controller_passthrough(&self, enabled: bool) -> Result<()> {
+    pub async fn set_controller_passthrough(&self, enabled: bool) -> tuxnite_shared::error::Result<()> {
         info!("Setting controller passthrough to {}", enabled);
         // Configure evdev passthrough for controllers
         Ok(())
     }
 
-    pub async fn set_key_mapping_profile(&self, profile: String) -> Result<()> {
+    pub async fn set_key_mapping_profile(&self, profile: String) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.key_mapping_profile = profile.clone();
         self.load_profile(&profile).await
     }
 
-    pub async fn start_keymapper(&self) -> Result<()> {
+    pub async fn start_keymapper(&self) -> tuxnite_shared::error::Result<()> {
         info!("Starting keymapper");
         // Start liwinux keymapper or similar
         Ok(())
     }
 
-    pub async fn stop_keymapper(&self) -> Result<()> {
+    pub async fn stop_keymapper(&self) -> tuxnite_shared::error::Result<()> {
         info!("Stopping keymapper");
         Ok(())
     }

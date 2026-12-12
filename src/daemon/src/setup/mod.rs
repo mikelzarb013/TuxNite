@@ -3,11 +3,11 @@
 use std::sync::Arc;
 use tokio::time::Duration;
 use tracing::{info, error, debug, warn};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct SetupManager {
     state: Arc<DaemonStateManager>,
@@ -15,11 +15,11 @@ pub struct SetupManager {
 }
 
 impl SetupManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         Ok(Self { state, signals })
     }
 
-    pub async fn run_first_time_setup(&self) -> Result<SetupReport> {
+    pub async fn run_first_time_setup(&self) -> tuxnite_shared::error::Result<SetupReport> {
         info!("Starting first-time setup");
         
         let mut report = SetupReport::default();
@@ -59,17 +59,17 @@ impl SetupManager {
                     report.gpu = self.detect_gpu().await;
                 }
                 "Checking virtualization support" => {
-                    report.kvm_supported = check_kvm();
+                    report.kvm_supported = tuxnite_shared::util::check_kvm();
                 }
                 "Checking kernel modules" => {
-                    report.binder_supported = check_binder_module();
-                    report.ashmem_supported = check_ashmem_module();
+                    report.binder_supported = tuxnite_shared::util::check_binder_module();
+                    report.ashmem_supported = tuxnite_shared::util::check_ashmem_module();
                 }
                 "Detecting RAM" => {
-                    report.total_ram_gb = get_total_ram_gb();
+                    report.total_ram_gb = tuxnite_shared::util::get_total_ram_gb();
                 }
                 "Checking Wayland session" => {
-                    report.wayland_session = is_wayland_session();
+                    report.wayland_session = tuxnite_shared::util::is_wayland_session();
                 }
                 "Installing dependencies" => {
                     self.install_dependencies(report.distro).await?;
@@ -153,7 +153,7 @@ impl SetupManager {
         info
     }
 
-    async fn install_dependencies(&self, distro: LinuxDistro) -> Result<()> {
+    async fn install_dependencies(&self, distro: LinuxDistro) -> tuxnite_shared::error::Result<()> {
         info!("Installing dependencies for {:?}", distro);
 
         match distro {
@@ -175,7 +175,7 @@ impl SetupManager {
         Ok(())
     }
 
-    async fn configure_kernel_modules(&self) -> Result<()> {
+    async fn configure_kernel_modules(&self) -> tuxnite_shared::error::Result<()> {
         info!("Configuring kernel modules (binder, ashmem)");
         
         // Load binder module
@@ -196,13 +196,13 @@ impl SetupManager {
         Ok(())
     }
 
-    async fn init_waydroid(&self) -> Result<()> {
+    async fn init_waydroid(&self) -> tuxnite_shared::error::Result<()> {
         info!("Initializing Waydroid with GAPPS image");
         init_waydroid("GAPPS", true)?;
         Ok(())
     }
 
-    async fn install_arm_translation(&self, cpu_vendor: CpuVendor) -> Result<()> {
+    async fn install_arm_translation(&self, cpu_vendor: CpuVendor) -> tuxnite_shared::error::Result<()> {
         info!("Installing ARM translation for {:?}", cpu_vendor);
 
         let (primary, fallback) = match cpu_vendor {
@@ -236,7 +236,7 @@ impl SetupManager {
         Ok(())
     }
 
-    async fn configure_graphics(&self) -> Result<()> {
+    async fn configure_graphics(&self) -> tuxnite_shared::error::Result<()> {
         info!("Configuring graphics backend");
         
         // Detect GPU and select backend
@@ -244,7 +244,7 @@ impl SetupManager {
         
         let backend = match gpu_info.vendor {
             GpuVendor::Amd | GpuVendor::Intel => {
-                if gpu_info.venus_available && gpu_info.vulkan_version >= "1.3" {
+                if gpu_info.venus_available && gpu_info.vulkan_version.as_str() >= "1.3" {
                     GraphicsBackend::Venus
                 } else {
                     GraphicsBackend::VirGL
@@ -294,12 +294,12 @@ impl SetupManager {
         }
 
         // Shader cache
-        std::env::set_var("MESA_SHADER_CACHE_DIR", crate::cache_dir().join("mesa"));
+        std::env::set_var("MESA_SHADER_CACHE_DIR", tuxnite_shared::cache_dir().join("mesa"));
         
         Ok(())
     }
 
-    async fn certify_device(&self) -> Result<()> {
+    async fn certify_device(&self) -> tuxnite_shared::error::Result<()> {
         info!("Certifying device for Google Play");
         
         // Get Android ID
@@ -328,7 +328,7 @@ impl SetupManager {
         Ok(())
     }
 
-    async fn verify_chrome_webview(&self) -> Result<()> {
+    async fn verify_chrome_webview(&self) -> tuxnite_shared::error::Result<()> {
         info!("Verifying Chrome and WebView installation");
         
         let chrome = run_command("waydroid", &["shell", "pm", "list", "packages", "com.android.chrome"])
@@ -355,7 +355,7 @@ impl SetupManager {
         Ok(())
     }
 
-    async fn apply_defaults(&self) -> Result<()> {
+    async fn apply_defaults(&self) -> tuxnite_shared::error::Result<()> {
         info!("Applying default settings");
         
         // Set default display config

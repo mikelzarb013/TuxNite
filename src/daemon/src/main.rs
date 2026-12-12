@@ -3,13 +3,9 @@
 
 use std::sync::Arc;
 use tokio::signal;
-use tracing::{info, error, warn, debug};
-use zbus::{ConnectionBuilder, DBusError};
-use zbus::names::{BusName, InterfaceName, MemberName, ObjectPath};
-use crate::Manager;
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
+use tracing::{info, error, warn};
+use zbus::connection::Builder;
+use tuxnite_shared::{DBUS_SERVICE, DBUS_PATH, types::*, error::*, util::*};
 
 mod manager;
 mod virtualization;
@@ -26,9 +22,17 @@ mod monitoring;
 mod health;
 
 use manager::ManagerImpl;
+use virtualization::VirtualizationManager;
+use arm_translation::ArmTranslationManager;
+use graphics::GraphicsManager;
+use display::DisplayManager;
+use performance::PerformanceManager;
+use input::InputManager;
+use google_play::GooglePlayManager;
+use fortnite::FortniteManager;
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() -> tuxnite_shared::error::Result<()> {
     // Initialize logging
     init_logging()?;
 
@@ -38,33 +42,40 @@ async fn main() -> Result<()> {
     ensure_dirs()?;
 
     // Load configuration
-    let config = crate::config::load_config(None).unwrap_or_default();
+    let config = tuxnite_shared::config::load_config(None).unwrap_or_default();
     info!("Configuration loaded");
 
     // Create manager implementation
-    let manager = Arc::new(ManagerImpl::new(config).await?);
+    let manager = ManagerImpl::new(config.clone()).await?;
 
     // Connect to session bus
-    let connection = ConnectionBuilder::session()?
+    let connection = Builder::session()?
         .name(DBUS_SERVICE)?
-        .serve_at(DBUS_PATH, manager.clone())?
         .build()
         .await?;
 
     info!("Connected to D-Bus session bus as {}", DBUS_SERVICE);
 
-    // Register D-Bus interface
-    let _ = connection.object_server().at(DBUS_PATH, manager.clone()).await?;
+    // Keep connection for signal emission
+    let connection_arc = Arc::new(connection);
+
+    // Register D-Bus interface (takes ownership of manager, wraps in Arc<RwLock> internally)
+    let _ = connection_arc.object_server().at(DBUS_PATH, manager).await?;
+
+    // D-Bus interface is registered via object_server().at()
+
+    // Create a separate manager instance for background tasks
+    let bg_manager: Arc<ManagerImpl> = Arc::new(ManagerImpl::new(config).await?);
 
     // Start background tasks
-    let manager_clone = manager.clone();
+    let manager_clone = bg_manager.clone();
     tokio::spawn(async move {
         if let Err(e) = manager_clone.start_health_monitor().await {
             error!("Health monitor error: {}", e);
         }
     });
 
-    let manager_clone = manager.clone();
+    let manager_clone = bg_manager.clone();
     tokio::spawn(async move {
         if let Err(e) = manager_clone.start_metrics_collection().await {
             error!("Metrics collection error: {}", e);
@@ -72,7 +83,7 @@ async fn main() -> Result<()> {
     });
 
     // Handle shutdown signals
-    let shutdown_manager = manager.clone();
+    let shutdown_manager = bg_manager.clone();
     tokio::spawn(async move {
         match signal::ctrl_c().await {
             Ok(()) => {
@@ -90,15 +101,16 @@ async fn main() -> Result<()> {
     info!("TuxNite Daemon running. Press Ctrl+C to stop.");
 
     // Keep running until shutdown
-    let _ = connection.wait_for_disconnect().await;
+    <zbus::Connection as Clone>::clone(&connection_arc).graceful_shutdown().await;
 
     info!("TuxNite Daemon stopped");
     Ok(())
 }
 
-fn init_logging() -> Result<()> {
+fn init_logging() -> tuxnite_shared::error::Result<()> {
     use tracing_subscriber::{fmt, EnvFilter};
     use tracing_subscriber::prelude::*;
+    use tracing_appender;
 
     let env_filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info,tuxnited=debug"));
@@ -110,7 +122,7 @@ fn init_logging() -> Result<()> {
         .with_line_number(true);
 
     // Also log to file
-    let log_file = crate::log_file();
+    let log_file = tuxnite_shared::log_file();
     let file_appender = tracing_appender::rolling::daily(
         log_file.parent().unwrap_or(&std::path::PathBuf::from("/tmp")),
         log_file.file_name().unwrap_or_else(|| std::ffi::OsStr::new("tuxnite.log"))
@@ -130,19 +142,19 @@ fn init_logging() -> Result<()> {
     Ok(())
 }
 
-fn ensure_dirs() -> Result<()> {
-    let dirs = vec![
-        crate::data_dir(),
-        crate::cache_dir(),
-        crate::config_dir(),
-        crate::data_dir().join("profiles"),
-        crate::data_dir().join("translation_cache"),
-        crate::data_dir().join("shader_cache"),
-        crate::cache_dir().join("mesa"),
+fn ensure_dirs() -> tuxnite_shared::error::Result<()> {
+    let dirs: Vec<std::path::PathBuf> = vec![
+        tuxnite_shared::data_dir(),
+        tuxnite_shared::cache_dir(),
+        tuxnite_shared::config_dir(),
+        tuxnite_shared::data_dir().join("profiles"),
+        tuxnite_shared::data_dir().join("translation_cache"),
+        tuxnite_shared::data_dir().join("shader_cache"),
+        tuxnite_shared::cache_dir().join("mesa"),
     ];
 
     for dir in dirs {
-        ensure_dir(&dir)?;
+        tuxnite_shared::ensure_dir(&dir)?;
     }
 
     Ok(())

@@ -1,14 +1,5 @@
 <RCC>
     <qresource prefix="/icons">
         <file>icons/tuxnite.svg</file>
-        <file>icons/tuxnite-16.png</file>
-        <file>icons/tuxnite-22.png</file>
-        <file>icons/tuxnite-24.png</file>
-        <file>icons/tuxnite-32.png</file>
-        <file>icons/tuxnite-48.png</file>
-        <file>icons/tuxnite-64.png</file>
-        <file>icons/tuxnite-128.png</file>
-        <file>icons/tuxnite-256.png</file>
-        <file>icons/tuxnite-512.png</file>
     </qresource>
 </RCC>

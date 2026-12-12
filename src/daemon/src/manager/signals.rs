@@ -3,9 +3,9 @@
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::{debug, warn};
-use zbus::{Connection, SignalContext};
-use crate::types::*;
-use crate::error::*;
+use zbus::{Connection};
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
 
 pub struct SignalEmitter {
     connection: RwLock<Option<Arc<Connection>>>,
@@ -26,74 +26,81 @@ impl SignalEmitter {
         self.connection.read().await.clone()
     }
 
-    pub async fn emit_state_changed(&self, state: DaemonState) -> Result<()> {
+    pub async fn emit_state_changed(&self, state: DaemonState) -> tuxnite_shared::error::Result<()> {
         if let Some(conn) = self.get_connection().await {
-            let _ = conn.emit_signal(&SignalContext::new(
-                "id.tuxnite.Manager1",
+            let _ = conn.emit_signal(
+                None::<&str>,
                 "/id/tuxnite/Manager1",
+                "id.tuxnite.Manager1",
                 "StateChanged",
-                &[&state],
-            )?).await;
+                &[&state.to_string()],
+            ).await?;
         }
         Ok(())
     }
 
-    pub async fn emit_health_changed(&self, health_json: &str) -> Result<()> {
+    pub async fn emit_health_changed(&self, health_json: &str) -> tuxnite_shared::error::Result<()> {
         if let Some(conn) = self.get_connection().await {
-            let _ = conn.emit_signal(&SignalContext::new(
-                "id.tuxnite.Manager1",
+            let _ = conn.emit_signal(
+                None::<&str>,
                 "/id/tuxnite/Manager1",
+                "id.tuxnite.Manager1",
                 "HealthChanged",
                 &[&health_json],
-            )?).await;
+            ).await?;
         }
         Ok(())
     }
 
-    pub async fn emit_error(&self, error_name: &str, message: &str) -> Result<()> {
+    pub async fn emit_error(&self, error_name: &str, message: &str) -> tuxnite_shared::error::Result<()> {
         if let Some(conn) = self.get_connection().await {
-            let _ = conn.emit_signal(&SignalContext::new(
-                "id.tuxnite.Manager1",
+            let _ = conn.emit_signal(
+                None::<&str>,
                 "/id/tuxnite/Manager1",
+                "id.tuxnite.Manager1",
                 "Error",
                 &[&error_name, &message],
-            )?).await;
+            ).await?;
         }
         Ok(())
     }
 
-    pub async fn emit_fortnite_update_available(&self, version: &str) -> Result<()> {
+    pub async fn emit_fortnite_update_available(&self, version: &str) -> tuxnite_shared::error::Result<()> {
         if let Some(conn) = self.get_connection().await {
-            let _ = conn.emit_signal(&SignalContext::new(
-                "id.tuxnite.Manager1",
+            let _ = conn.emit_signal(
+                None::<&str>,
                 "/id/tuxnite/Manager1",
+                "id.tuxnite.Manager1",
                 "FortniteUpdateAvailable",
                 &[&version],
-            )?).await;
+            ).await?;
         }
         Ok(())
     }
 
-    pub async fn emit_setup_progress(&self, step: &str, progress: u32) -> Result<()> {
+    pub async fn emit_setup_progress(&self, step: &str, progress: u32) -> tuxnite_shared::error::Result<()> {
         if let Some(conn) = self.get_connection().await {
-            let _ = conn.emit_signal(&SignalContext::new(
-                "id.tuxnite.Manager1",
+            let progress_str = progress.to_string();
+            let _ = conn.emit_signal(
+                None::<&str>,
                 "/id/tuxnite/Manager1",
+                "id.tuxnite.Manager1",
                 "SetupProgress",
-                &[&step, &progress],
-            )?).await;
+                &[&step, &*progress_str],
+            ).await?;
         }
         Ok(())
     }
 
-    pub async fn emit_setup_complete(&self, report: &SetupReport) -> Result<()> {
+    pub async fn emit_setup_complete(&self, report: &SetupReport) -> tuxnite_shared::error::Result<()> {
         if let Some(conn) = self.get_connection().await {
-            let _ = conn.emit_signal(&SignalContext::new(
-                "id.tuxnite.Manager1",
+            let _ = conn.emit_signal(
+                None::<&str>,
                 "/id/tuxnite/Manager1",
+                "id.tuxnite.Manager1",
                 "SetupComplete",
                 &[&report],
-            )?).await;
+            ).await?;
         }
         Ok(())
     }

@@ -1,11 +1,52 @@
 //! TuxNite CLI - Command line interface for TuxNite daemon
 
 use clap::{Parser, Subcommand};
-use tracing::{info, error};
-use zbus::Connection;
-use crate::ManagerProxy;
-use crate::types::*;
-use crate::error::*;
+use tracing::info;
+use zbus::{Connection, proxy};
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+
+#[proxy(
+    interface = "id.tuxnite.Manager1",
+    default_service = "id.tuxnite.Manager1",
+    default_path = "/id/tuxnite/Manager1"
+)]
+trait Manager {
+    // Control methods
+    async fn start_android(&self) -> zbus::Result<()>;
+    async fn stop_android(&self) -> zbus::Result<()>;
+    async fn restart_android(&self) -> zbus::Result<()>;
+    
+    // Properties
+    async fn state(&self) -> zbus::Result<String>;
+    async fn health_json(&self) -> zbus::Result<String>;
+    async fn graphics_backend(&self) -> zbus::Result<String>;
+    async fn arm_translation(&self) -> zbus::Result<String>;
+    async fn performance_profile(&self) -> zbus::Result<String>;
+    async fn current_resolution(&self) -> zbus::Result<String>;
+    async fn current_fps_limit(&self) -> zbus::Result<u32>;
+    async fn gpu_usage(&self) -> zbus::Result<f64>;
+    async fn cpu_usage(&self) -> zbus::Result<f64>;
+    async fn ram_usage(&self) -> zbus::Result<u64>;
+    async fn fps(&self) -> zbus::Result<f64>;
+    async fn frame_time_ms(&self) -> zbus::Result<f64>;
+    
+    // Additional methods
+    async fn launch_fortnite(&self) -> zbus::Result<()>;
+    async fn launch_chrome(&self) -> zbus::Result<()>;
+    async fn open_play_store(&self) -> zbus::Result<()>;
+    async fn set_resolution(&self, width: u32, height: u32) -> zbus::Result<()>;
+    async fn set_fps_limit(&self, limit: u32) -> zbus::Result<()>;
+    async fn set_performance_profile(&self, profile: PerformanceProfile) -> zbus::Result<()>;
+    async fn set_graphics_backend(&self, backend: GraphicsBackend) -> zbus::Result<()>;
+    async fn run_first_time_setup(&self) -> zbus::Result<String>;
+    async fn check_fortnite_updates(&self) -> zbus::Result<String>;
+    async fn get_diagnostics(&self) -> zbus::Result<String>;
+    async fn get_config(&self) -> zbus::Result<String>;
+    async fn get_system_info(&self) -> zbus::Result<String>;
+    async fn get_available_gpu_backends(&self) -> zbus::Result<Vec<String>>;
+    async fn get_available_arm_backends(&self) -> zbus::Result<Vec<String>>;
+}
 
 #[derive(Parser)]
 #[command(name = "tuxnite-cli", version, about = "TuxNite Android Gaming Emulator CLI", long_about = None)]
@@ -76,7 +117,7 @@ async fn main() -> Result<()> {
 
     // Connect to session bus
     let connection = Connection::session().await?;
-    let proxy = ManagerProxyBuilder::new(&connection)
+    let proxy = ManagerProxy::builder(&connection)
         .destination("id.tuxnite.Manager1")?
         .path("/id/tuxnite/Manager1")?
         .build()

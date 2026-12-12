@@ -1,25 +1,26 @@
 //! ARM Translation Manager - libndk/libhoudini integration
 
 use std::sync::Arc;
+use tokio::sync::RwLock;
 use tracing::{info, error, debug, warn};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct ArmTranslationManager {
     state: Arc<DaemonStateManager>,
     signals: Arc<SignalEmitter>,
-    active_backend: ArmTranslationBackend,
+    active_backend: RwLock<ArmTranslationBackend>,
 }
 
 impl ArmTranslationManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         let manager = Self {
             state,
             signals,
-            active_backend: ArmTranslationBackend::Auto,
+            active_backend: RwLock::new(ArmTranslationBackend::Auto),
         };
 
         // Detect and set active backend
@@ -75,17 +76,18 @@ impl ArmTranslationManager {
             .is_ok()
     }
 
-    async fn set_backend_internal(&self, backend: ArmTranslationBackend) -> Result<()> {
-        match backend {
+    async fn set_backend_internal(&self, backend: ArmTranslationBackend) -> tuxnite_shared::error::Result<()> {
+        let actual_backend = match backend {
+            ArmTranslationBackend::Auto => self.detect_best_backend().await,
+            other => other,
+        };
+        
+        match actual_backend {
             ArmTranslationBackend::Libndk => {
                 self.install_libndk().await?;
             }
             ArmTranslationBackend::Libhoudini => {
                 self.install_libhoudini().await?;
-            }
-            ArmTranslationBackend::Auto => {
-                let best = self.detect_best_backend().await;
-                return self.set_backend_internal(best).await;
             }
             ArmTranslationBackend::None => {
                 info!("ARM translation disabled");
@@ -103,7 +105,7 @@ impl ArmTranslationManager {
         Ok(())
     }
 
-    async fn install_libndk(&self) -> Result<()> {
+    async fn install_libndk(&self) -> tuxnite_shared::error::Result<()> {
         info!("Installing libndk ARM translation layer");
         
         // Use waydroid_script to install libndk
@@ -119,7 +121,7 @@ impl ArmTranslationManager {
         Ok(())
     }
 
-    async fn install_libhoudini(&self) -> Result<()> {
+    async fn install_libhoudini(&self) -> tuxnite_shared::error::Result<()> {
         info!("Installing libhoudini ARM translation layer");
         
         let output = run_command("python3", &[
@@ -133,7 +135,7 @@ impl ArmTranslationManager {
         Ok(())
     }
 
-    async fn verify_translation(&self, expected_bridge: &str) -> Result<()> {
+    async fn verify_translation(&self, expected_bridge: &str) -> tuxnite_shared::error::Result<()> {
         let bridge = get_waydroid_prop("ro.dalvik.vm.native.bridge")?;
         
         if bridge.contains(expected_bridge) {
@@ -146,7 +148,7 @@ impl ArmTranslationManager {
         }
     }
 
-    async fn configure_abi_lists(&self) -> Result<()> {
+    async fn configure_abi_lists(&self) -> tuxnite_shared::error::Result<()> {
         info!("Configuring CPU ABI lists for ARM64 support");
         
         set_waydroid_prop("ro.product.cpu.abilist", "x86_64,x86,arm64-v8a,armeabi-v7a,armeabi")?;
@@ -162,7 +164,7 @@ impl ArmTranslationManager {
         Ok(())
     }
 
-    async fn restart_container(&self) -> Result<()> {
+    async fn restart_container(&self) -> tuxnite_shared::error::Result<()> {
         info!("Restarting Waydroid container to apply ARM translation");
         stop_waydroid_session()?;
         restart_waydroid_container()?;
@@ -172,17 +174,17 @@ impl ArmTranslationManager {
     }
 
     pub async fn get_active_backend(&self) -> ArmTranslationBackend {
-        self.active_backend
+        *self.active_backend.read().await
     }
 
-    pub async fn set_backend(&self, backend: ArmTranslationBackend) -> Result<()> {
+    pub async fn set_backend(&self, backend: ArmTranslationBackend) -> tuxnite_shared::error::Result<()> {
         info!("Setting ARM translation backend to {:?}", backend);
         self.set_backend_internal(backend).await?;
-        self.active_backend = backend;
+        *self.active_backend.write().await = backend;
         Ok(())
     }
 
-    pub async fn get_available_backends(&self) -> Result<Vec<ArmTranslationBackend>> {
+    pub async fn get_available_backends(&self) -> tuxnite_shared::error::Result<Vec<ArmTranslationBackend>> {
         let mut backends = vec![ArmTranslationBackend::Auto];
         
         if self.is_libndk_available().await {
@@ -196,7 +198,7 @@ impl ArmTranslationManager {
         Ok(backends)
     }
 
-    pub async fn verify_installation(&self) -> Result<bool> {
+    pub async fn verify_installation(&self) -> tuxnite_shared::error::Result<bool> {
         let bridge = get_waydroid_prop("ro.dalvik.vm.native.bridge").unwrap_or_default();
         Ok(bridge.contains("libndk") || bridge.contains("libhoudini"))
     }

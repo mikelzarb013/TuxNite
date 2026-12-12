@@ -3,41 +3,41 @@
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tokio::time::{interval, Duration};
-use tracing::{debug, warn};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tracing::{debug, warn, info};
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct MonitoringManager {
     state: Arc<DaemonStateManager>,
     signals: Arc<SignalEmitter>,
-    metrics: RwLock<SystemMetrics>,
-    fps_metrics: RwLock<FpsMetrics>,
+    metrics: Arc<RwLock<SystemMetrics>>,
+    fps_metrics: Arc<RwLock<FpsMetrics>>,
     collection_interval: Duration,
 }
 
 impl MonitoringManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         Ok(Self {
             state,
             signals,
-            metrics: RwLock::new(SystemMetrics::default()),
-            fps_metrics: RwLock::new(FpsMetrics::default()),
+            metrics: Arc::new(RwLock::new(SystemMetrics::default())),
+            fps_metrics: Arc::new(RwLock::new(FpsMetrics::default())),
             collection_interval: Duration::from_millis(500),
         })
     }
 
-    pub async fn start_collection(&self) -> Result<()> {
+    pub async fn start_collection(&self) -> tuxnite_shared::error::Result<()> {
         info!("Starting metrics collection");
         
         let metrics_ref = self.metrics.clone();
         let fps_ref = self.fps_metrics.clone();
-        let interval = self.collection_interval;
+        let collection_interval = self.collection_interval;
         
         tokio::spawn(async move {
-            let mut interval = interval(interval);
+            let mut interval = tokio::time::interval(collection_interval);
             loop {
                 interval.tick().await;
                 
@@ -84,12 +84,12 @@ impl MonitoringManager {
         self.fps_metrics.read().await.clone()
     }
 
-    pub async fn set_collection_interval(&self, ms: u32) {
+    pub async fn set_collection_interval(&mut self, ms: u32) {
         self.collection_interval = Duration::from_millis(ms as u64);
     }
 }
 
-async fn collect_system_metrics() -> Result<SystemMetrics> {
+async fn collect_system_metrics() -> tuxnite_shared::error::Result<SystemMetrics> {
     let mut metrics = SystemMetrics::default();
 
     // CPU usage
@@ -123,7 +123,7 @@ async fn collect_system_metrics() -> Result<SystemMetrics> {
     Ok(metrics)
 }
 
-async fn read_cpu_usage() -> Result<f64> {
+async fn read_cpu_usage() -> tuxnite_shared::error::Result<f64> {
     // Read from /proc/stat
     let content = std::fs::read_to_string("/proc/stat")?;
     let first_line = content.lines().next().unwrap_or("");
@@ -138,8 +138,8 @@ async fn read_cpu_usage() -> Result<f64> {
         let irq: u64 = parts[6].parse()?;
         let softirq: u64 = parts[7].parse()?;
         let steal: u64 = parts.get(8).unwrap_or(&"0").parse()?;
-        let guest: u64 = parts.get(9).unwrap_or(&"0").parse()?;
-        let guest_nice: u64 = parts.get(10).unwrap_or(&"0").parse()?;
+        let _guest: u64 = parts.get(9).unwrap_or(&"0").parse()?;
+        let _guest_nice: u64 = parts.get(10).unwrap_or(&"0").parse()?;
 
         let total = user + nice + system + idle + iowait + irq + softirq + steal;
         let idle_total = idle + iowait;
@@ -172,7 +172,7 @@ async fn read_cpu_temp() -> Option<f64> {
     None
 }
 
-async fn read_gpu_usage() -> Result<f64> {
+async fn read_gpu_usage() -> tuxnite_shared::error::Result<f64> {
     // Try AMD
     if let Ok(output) = run_command("radeontop", &["-d", "-", "-l", "1"]) {
         for line in output.lines() {
@@ -198,7 +198,7 @@ async fn read_gpu_usage() -> Result<f64> {
     }
 
     // Try Intel
-    if let Ok(output) = run_command("intel_gpu_top", &["-J", "-s", "1000", "-o", "-"]) {
+    if let Ok(_output) = run_command("intel_gpu_top", &["-J", "-s", "1000", "-o", "-"]) {
         // Parse JSON output
     }
 
@@ -233,7 +233,7 @@ async fn read_gpu_temp() -> Option<f64> {
     None
 }
 
-async fn read_gpu_vram() -> Result<u64> {
+async fn read_gpu_vram() -> tuxnite_shared::error::Result<u64> {
     // NVIDIA
     if let Ok(output) = run_command("nvidia-smi", &["--query-gpu=memory.used", "--format=csv,noheader,nounits"]) {
         if let Ok(val) = output.trim().parse::<u64>() {
@@ -245,7 +245,7 @@ async fn read_gpu_vram() -> Result<u64> {
     Ok(0)
 }
 
-async fn read_ram_usage() -> Result<(u64, u64)> {
+async fn read_ram_usage() -> tuxnite_shared::error::Result<(u64, u64)> {
     let content = std::fs::read_to_string("/proc/meminfo")?;
     let mut total = 0;
     let mut available = 0;
@@ -263,7 +263,7 @@ async fn read_ram_usage() -> Result<(u64, u64)> {
     Ok((used, total))
 }
 
-async fn read_swap_usage() -> Result<u64> {
+async fn read_swap_usage() -> tuxnite_shared::error::Result<u64> {
     let content = std::fs::read_to_string("/proc/meminfo")?;
     let mut total = 0;
     let mut free = 0;
@@ -280,7 +280,7 @@ async fn read_swap_usage() -> Result<u64> {
     Ok(total.saturating_sub(free))
 }
 
-async fn collect_fps_metrics() -> Result<FpsMetrics> {
+async fn collect_fps_metrics() -> tuxnite_shared::error::Result<FpsMetrics> {
     // Get frame timing from Android SurfaceFlinger
     let output = waydroid_shell("dumpsys SurfaceFlinger --latency com.epicgames.fortnite")?;
     
@@ -291,7 +291,7 @@ async fn collect_fps_metrics() -> Result<FpsMetrics> {
     for line in output.lines() {
         let parts: Vec<&str> = line.split_whitespace().collect();
         if parts.len() >= 3 {
-            if let (Ok(intended), Ok(actual), Ok(ready)) = (
+            if let (Ok(intended), Ok(actual), Ok(_ready)) = (
                 parts[0].parse::<i64>(),
                 parts[1].parse::<i64>(),
                 parts[2].parse::<i64>(),

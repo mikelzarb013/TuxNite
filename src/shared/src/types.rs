@@ -2,10 +2,12 @@
 
 use serde::{Deserialize, Serialize};
 use strum::{Display, EnumString, EnumIter};
-use zvariant_derive::{Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray};
+use zvariant_derive::Type;
+use zvariant::{Value, OwnedValue, Type as ZVariantType};
+use std::convert::TryFrom;
 
 /// TuxNite daemon state
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, Type)]
 #[strum(serialize_all = "PascalCase")]
 #[zvariant(signature = "s")]
 pub enum DaemonState {
@@ -23,8 +25,16 @@ impl Default for DaemonState {
     }
 }
 
+impl TryFrom<OwnedValue> for DaemonState {
+    type Error = zvariant::Error;
+    fn try_from(v: OwnedValue) -> Result<Self, zvariant::Error> {
+        let s: String = v.try_into()?;
+        s.parse().map_err(|_| zvariant::Error::Message("Invalid DaemonState".into()))
+    }
+}
+
 /// Graphics backend type
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type)]
 #[strum(serialize_all = "PascalCase")]
 #[zvariant(signature = "s")]
 pub enum GraphicsBackend {
@@ -42,8 +52,16 @@ impl Default for GraphicsBackend {
     }
 }
 
+impl TryFrom<OwnedValue> for GraphicsBackend {
+    type Error = zvariant::Error;
+    fn try_from(v: OwnedValue) -> Result<Self, zvariant::Error> {
+        let s: String = v.try_into()?;
+        s.parse().map_err(|_| zvariant::Error::Message("Invalid GraphicsBackend".into()))
+    }
+}
+
 /// ARM translation backend
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type)]
 #[strum(serialize_all = "PascalCase")]
 #[zvariant(signature = "s")]
 pub enum ArmTranslationBackend {
@@ -60,8 +78,16 @@ impl Default for ArmTranslationBackend {
     }
 }
 
+impl TryFrom<OwnedValue> for ArmTranslationBackend {
+    type Error = zvariant::Error;
+    fn try_from(v: OwnedValue) -> Result<Self, zvariant::Error> {
+        let s: String = v.try_into()?;
+        s.parse().map_err(|_| zvariant::Error::Message("Invalid ArmTranslationBackend".into()))
+    }
+}
+
 /// Performance profile
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type)]
 #[strum(serialize_all = "PascalCase")]
 #[zvariant(signature = "s")]
 pub enum PerformanceProfile {
@@ -77,8 +103,16 @@ impl Default for PerformanceProfile {
     }
 }
 
+impl TryFrom<OwnedValue> for PerformanceProfile {
+    type Error = zvariant::Error;
+    fn try_from(v: OwnedValue) -> Result<Self, zvariant::Error> {
+        let s: String = v.try_into()?;
+        s.parse().map_err(|_| zvariant::Error::Message("Invalid PerformanceProfile".into()))
+    }
+}
+
 /// Display mode
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type)]
 #[strum(serialize_all = "PascalCase")]
 #[zvariant(signature = "s")]
 pub enum DisplayMode {
@@ -93,8 +127,16 @@ impl Default for DisplayMode {
     }
 }
 
+impl TryFrom<OwnedValue> for DisplayMode {
+    type Error = zvariant::Error;
+    fn try_from(v: OwnedValue) -> Result<Self, zvariant::Error> {
+        let s: String = v.try_into()?;
+        s.parse().map_err(|_| zvariant::Error::Message("Invalid DisplayMode".into()))
+    }
+}
+
 /// Fortnite update source
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type)]
 #[strum(serialize_all = "PascalCase")]
 #[zvariant(signature = "s")]
 pub enum UpdateSource {
@@ -109,8 +151,16 @@ impl Default for UpdateSource {
     }
 }
 
+impl TryFrom<OwnedValue> for UpdateSource {
+    type Error = zvariant::Error;
+    fn try_from(v: OwnedValue) -> Result<Self, zvariant::Error> {
+        let s: String = v.try_into()?;
+        s.parse().map_err(|_| zvariant::Error::Message("Invalid UpdateSource".into()))
+    }
+}
+
 /// GPU vendor
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type)]
 #[strum(serialize_all = "PascalCase")]
 #[zvariant(signature = "s")]
 pub enum GpuVendor {
@@ -126,8 +176,16 @@ impl Default for GpuVendor {
     }
 }
 
+impl TryFrom<OwnedValue> for GpuVendor {
+    type Error = zvariant::Error;
+    fn try_from(v: OwnedValue) -> Result<Self, zvariant::Error> {
+        let s: String = v.try_into()?;
+        s.parse().map_err(|_| zvariant::Error::Message("Invalid GpuVendor".into()))
+    }
+}
+
 /// CPU vendor
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type)]
 #[strum(serialize_all = "PascalCase")]
 #[zvariant(signature = "s")]
 pub enum CpuVendor {
@@ -142,8 +200,16 @@ impl Default for CpuVendor {
     }
 }
 
+impl TryFrom<OwnedValue> for CpuVendor {
+    type Error = zvariant::Error;
+    fn try_from(v: OwnedValue) -> Result<Self, zvariant::Error> {
+        let s: String = v.try_into()?;
+        s.parse().map_err(|_| zvariant::Error::Message("Invalid CpuVendor".into()))
+    }
+}
+
 /// Linux distribution
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString, EnumIter, Type)]
 #[strum(serialize_all = "PascalCase")]
 #[zvariant(signature = "s")]
 pub enum LinuxDistro {
@@ -161,8 +227,16 @@ impl Default for LinuxDistro {
     }
 }
 
+impl TryFrom<OwnedValue> for LinuxDistro {
+    type Error = zvariant::Error;
+    fn try_from(v: OwnedValue) -> Result<Self, zvariant::Error> {
+        let s: String = v.try_into()?;
+        s.parse().map_err(|_| zvariant::Error::Message("Invalid LinuxDistro".into()))
+    }
+}
+
 /// Resolution preset
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(uu)")]
 pub struct Resolution {
     pub width: u32,
@@ -209,8 +283,18 @@ impl std::fmt::Display for Resolution {
     }
 }
 
+impl TryFrom<OwnedValue> for Resolution {
+    type Error = zvariant::Error;
+    fn try_from(v: OwnedValue) -> Result<Self, zvariant::Error> {
+        let dict: zvariant::Dict = v.try_into()?;
+        let width: u32 = dict.get(&"width")?.ok_or(zvariant::Error::Message("Missing width".into()))?;
+        let height: u32 = dict.get(&"height")?.ok_or(zvariant::Error::Message("Missing height".into()))?;
+        Ok(Resolution { width, height })
+    }
+}
+
 /// FPS metrics
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(dddddd)")]
 pub struct FpsMetrics {
     pub fps_rendered: f64,
@@ -222,7 +306,7 @@ pub struct FpsMetrics {
 }
 
 /// System resource metrics
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(dddddduudd)")]
 pub struct SystemMetrics {
     pub cpu_usage_percent: f64,
@@ -238,7 +322,7 @@ pub struct SystemMetrics {
 }
 
 /// Health status
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(bbbbbb)")]
 pub struct HealthStatus {
     pub session_running: bool,
@@ -250,7 +334,7 @@ pub struct HealthStatus {
 }
 
 /// GPU information
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(susssb)")]
 pub struct GpuInfo {
     pub vendor: GpuVendor,
@@ -262,7 +346,7 @@ pub struct GpuInfo {
 }
 
 /// CPU information
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(susuiuu)")]
 pub struct CpuInfo {
     pub vendor: CpuVendor,
@@ -274,7 +358,7 @@ pub struct CpuInfo {
 }
 
 /// Setup report
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(susssssssssssbb)")]
 pub struct SetupReport {
     pub distro: LinuxDistro,
@@ -290,7 +374,7 @@ pub struct SetupReport {
 }
 
 /// Compatibility report
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(bbbbbbbb)")]
 pub struct CompatibilityReport {
     pub waydroid: bool,
@@ -304,7 +388,7 @@ pub struct CompatibilityReport {
 }
 
 /// Key mapping binding
-#[derive(Debug, Clone, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(sdddd)")]
 pub struct KeyBinding {
     pub binding_type: String,  // "joystick", "tap", "aim"
@@ -315,7 +399,7 @@ pub struct KeyBinding {
 }
 
 /// Game profile
-#[derive(Debug, Clone, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(sssa{sv})")]
 pub struct GameProfile {
     pub name: String,
@@ -325,7 +409,7 @@ pub struct GameProfile {
 }
 
 /// Display configuration
-#[derive(Debug, Clone, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(uuuuibbsd)")]
 pub struct DisplayConfig {
     pub width: u32,
@@ -354,7 +438,7 @@ impl Default for DisplayConfig {
 }
 
 /// Performance configuration
-#[derive(Debug, Clone, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(suuuussssas)")]
 pub struct PerformanceConfig {
     pub profile: PerformanceProfile,
@@ -385,7 +469,7 @@ impl Default for PerformanceConfig {
 }
 
 /// Input configuration
-#[derive(Debug, Clone, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(sbdbs)")]
 pub struct InputConfig {
     pub key_mapping_profile: String,
@@ -406,7 +490,7 @@ impl Default for InputConfig {
 }
 
 /// Fortnite configuration
-#[derive(Debug, Clone, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(buusus)")]
 pub struct FortniteConfig {
     pub auto_check_updates: bool,
@@ -427,7 +511,7 @@ impl Default for FortniteConfig {
 }
 
 /// Google Play configuration
-#[derive(Debug, Clone, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(bb)")]
 pub struct GooglePlayConfig {
     pub auto_certify: bool,
@@ -444,7 +528,7 @@ impl Default for GooglePlayConfig {
 }
 
 /// Monitoring configuration
-#[derive(Debug, Clone, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(uuss)")]
 pub struct MonitoringConfig {
     pub update_interval_ms: u32,
@@ -463,7 +547,7 @@ impl Default for MonitoringConfig {
 }
 
 /// Advanced configuration
-#[derive(Debug, Clone, Serialize, Deserialize, Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[zvariant(signature = "(ssbb)")]
 pub struct AdvancedConfig {
     pub log_level: String,

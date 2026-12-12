@@ -4,22 +4,22 @@ use std::sync::Arc;
 use tokio::sync::RwLock;
 use tokio::time::{interval, Duration};
 use tracing::{info, debug, warn};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
 
 pub struct DaemonStateManager {
-    state: RwLock<DaemonState>,
-    health: RwLock<HealthStatus>,
-    last_diagnostics: RwLock<String>,
+    state: Arc<RwLock<DaemonState>>,
+    health: Arc<RwLock<HealthStatus>>,
+    last_diagnostics: Arc<RwLock<String>>,
 }
 
 impl DaemonStateManager {
     pub fn new() -> Self {
         Self {
-            state: RwLock::new(DaemonState::Stopped),
-            health: RwLock::new(HealthStatus::default()),
-            last_diagnostics: RwLock::new(String::new()),
+            state: Arc::new(RwLock::new(DaemonState::Stopped)),
+            health: Arc::new(RwLock::new(HealthStatus::default())),
+            last_diagnostics: Arc::new(RwLock::new(String::new())),
         }
     }
 
@@ -54,7 +54,7 @@ impl DaemonStateManager {
         *self.last_diagnostics.write().await = diagnostics;
     }
 
-    pub async fn start_health_monitor(&self) -> Result<()> {
+    pub async fn start_health_monitor(&self) -> tuxnite_shared::error::Result<()> {
         info!("Starting health monitor");
         let health_ref = self.health.clone();
         
@@ -71,7 +71,7 @@ impl DaemonStateManager {
         Ok(())
     }
 
-    pub async fn get_system_info(&self) -> Result<String> {
+    pub async fn get_system_info(&self) -> tuxnite_shared::error::Result<String> {
         let cpu_vendor = detect_cpu_vendor();
         let kvm = check_kvm();
         let binder = check_binder_module();
@@ -96,7 +96,7 @@ impl DaemonStateManager {
     }
 }
 
-async fn check_health(health_ref: &RwLock<HealthStatus>) -> Result<()> {
+async fn check_health(health_ref: &RwLock<HealthStatus>) -> tuxnite_shared::error::Result<()> {
     let session_running = is_waydroid_session_running();
     let container_running = is_waydroid_container_running();
 

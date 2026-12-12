@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 use tracing::{info, error, debug};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct FortniteManager {
     state: Arc<DaemonStateManager>,
@@ -16,7 +16,7 @@ pub struct FortniteManager {
 }
 
 impl FortniteManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         let config = FortniteConfig::default();
         let current_version = Self::get_installed_version().await.unwrap_or_default();
         
@@ -28,7 +28,7 @@ impl FortniteManager {
         })
     }
 
-    pub async fn launch(&self) -> Result<()> {
+    pub async fn launch(&self) -> tuxnite_shared::error::Result<()> {
         info!("Launching Fortnite");
         
         // Ensure Android is running
@@ -43,7 +43,7 @@ impl FortniteManager {
         Ok(())
     }
 
-    pub async fn check_updates(&self) -> Result<String> {
+    pub async fn check_updates(&self) -> tuxnite_shared::error::Result<String> {
         info!("Checking for Fortnite updates");
         
         // Check Epic Games Store for latest version
@@ -58,23 +58,25 @@ impl FortniteManager {
         Ok("No updates available".to_string())
     }
 
-    async fn fetch_latest_version() -> Result<String> {
+    async fn fetch_latest_version() -> tuxnite_shared::error::Result<String> {
         // This would query Epic Games Store API
         // For now, return placeholder
         Ok("latest".to_string())
     }
 
-    async fn get_installed_version() -> Result<String> {
-        waydroid_shell("dumpsys package com.epicgames.fortnite | grep versionName")
-            .map(|o| {
+    async fn get_installed_version() -> tuxnite_shared::error::Result<String> {
+        let result = waydroid_shell("dumpsys package com.epicgames.fortnite | grep versionName");
+        match result {
+            Ok(o) => {
                 for line in o.lines() {
                     if line.contains("versionName") {
-                        return line.split('=').nth(1).unwrap_or("").trim().to_string();
+                        return Ok(line.split('=').nth(1).unwrap_or("").trim().to_string());
                     }
                 }
-                "unknown".to_string()
-            })
-            .unwrap_or("unknown".to_string())
+                Ok("unknown".to_string())
+            }
+            Err(_) => Ok("unknown".to_string())
+        }
     }
 
     pub async fn is_installed(&self) -> bool {
@@ -83,7 +85,7 @@ impl FortniteManager {
             .unwrap_or(false)
     }
 
-    pub async fn guide_installation(&self) -> Result<()> {
+    pub async fn guide_installation(&self) -> tuxnite_shared::error::Result<()> {
         info!("Guiding Fortnite installation");
         
         // Launch Chrome to Epic Games Store
@@ -92,7 +94,7 @@ impl FortniteManager {
         Ok(())
     }
 
-    pub async fn verify_installation(&self) -> Result<bool> {
+    pub async fn verify_installation(&mut self) -> tuxnite_shared::error::Result<bool> {
         let installed = self.is_installed().await;
         if installed {
             self.current_version = Self::get_installed_version().await.unwrap_or_default();
@@ -100,7 +102,7 @@ impl FortniteManager {
         Ok(installed)
     }
 
-    pub async fn get_status(&self) -> Result<String> {
+    pub async fn get_status(&self) -> tuxnite_shared::error::Result<String> {
         let installed = self.is_installed().await;
         let version = if installed { self.current_version.clone() } else { "Not installed".to_string() };
         

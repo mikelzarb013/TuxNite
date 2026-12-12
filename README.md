@@ -76,6 +76,24 @@ TuxNite is a **complete Linux desktop application** that provides a dedicated An
 curl -fsSL https://raw.githubusercontent.com/mikelzarb013/TuxNite/main/scripts/install-tuxnite.sh | bash
 ```
 
+### Uninstall
+
+```bash
+# If installed via quick install script
+curl -fsSL https://raw.githubusercontent.com/mikelzarb013/TuxNite/main/scripts/uninstall-tuxnite.sh | bash
+
+# Or manually if installed via meson
+sudo meson install -C build --uninstall
+# Or if installed to /usr/local
+sudo rm -f /usr/local/bin/tuxnited /usr/local/bin/tuxnite-cli /usr/local/bin/tuxnite
+sudo rm -f /usr/local/share/dbus-1/services/id.tuxnite.Manager1.service
+sudo rm -f /usr/local/share/dbus-1/system.d/tuxnite.conf
+sudo rm -f /usr/local/share/applications/tuxnite.desktop
+sudo rm -rf /usr/local/share/tuxnite
+sudo rm -rf /usr/local/lib/tuxnite
+systemctl --user disable --now tuxnited.service 2>/dev/null
+```
+
 ### Manual Build
 
 ```bash

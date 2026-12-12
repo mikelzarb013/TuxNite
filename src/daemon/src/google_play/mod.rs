@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 use tracing::{info, error, debug};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct GooglePlayManager {
     state: Arc<DaemonStateManager>,
@@ -15,7 +15,7 @@ pub struct GooglePlayManager {
 }
 
 impl GooglePlayManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         let certified = Self::check_certification().await;
         
         Ok(Self {
@@ -33,7 +33,7 @@ impl GooglePlayManager {
         ]).is_ok()
     }
 
-    pub async fn install_gapps(&self) -> Result<()> {
+    pub async fn install_gapps(&self) -> tuxnite_shared::error::Result<()> {
         info!("Installing Google Apps (GAPPS)");
         
         // Initialize Waydroid with GAPPS image
@@ -45,7 +45,7 @@ impl GooglePlayManager {
         Ok(())
     }
 
-    pub async fn certify_device(&self) -> Result<String> {
+    pub async fn certify_device(&self) -> tuxnite_shared::error::Result<String> {
         info!("Starting device certification process");
         
         // Get Android ID
@@ -64,7 +64,7 @@ impl GooglePlayManager {
         Ok(android_id)
     }
 
-    async fn get_android_id() -> Result<String> {
+    async fn get_android_id() -> tuxnite_shared::error::Result<String> {
         let output = run_command("sqlite3", &[
             "/data/data/com.google.android.gsf/databases/gservices.db",
             "select value from main where name = 'android_id';"
@@ -73,7 +73,7 @@ impl GooglePlayManager {
         Ok(output.trim().to_string())
     }
 
-    pub async fn clear_play_services_cache(&self) -> Result<()> {
+    pub async fn clear_play_services_cache(&self) -> tuxnite_shared::error::Result<()> {
         info!("Clearing Google Play Services cache");
         
         waydroid_shell("pm clear com.google.android.gms")?;
@@ -82,7 +82,7 @@ impl GooglePlayManager {
         Ok(())
     }
 
-    pub async fn open_store(&self) -> Result<()> {
+    pub async fn open_store(&self) -> tuxnite_shared::error::Result<()> {
         info!("Opening Google Play Store");
         
         waydroid_shell("am start -n com.android.vending/com.google.android.finsky.activities.MainActivity")?;
@@ -94,7 +94,7 @@ impl GooglePlayManager {
         self.certified
     }
 
-    pub async fn install_microg(&self) -> Result<()> {
+    pub async fn install_microg(&self) -> tuxnite_shared::error::Result<()> {
         info!("Installing MicroG as GApps alternative");
         
         run_command("python3", &["-m", "waydroid_script", "install", "microg"])?;
@@ -102,7 +102,7 @@ impl GooglePlayManager {
         Ok(())
     }
 
-    pub async fn get_status(&self) -> Result<String> {
+    pub async fn get_status(&self) -> tuxnite_shared::error::Result<String> {
         let status = serde_json::json!({
             "certified": self.certified,
             "gapps_installed": Self::check_gapps_installed().await,

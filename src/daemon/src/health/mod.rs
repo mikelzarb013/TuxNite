@@ -3,11 +3,11 @@
 use std::sync::Arc;
 use tokio::time::{interval, Duration};
 use tracing::{info, warn, error};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct HealthManager {
     state: Arc<DaemonStateManager>,
@@ -15,11 +15,11 @@ pub struct HealthManager {
 }
 
 impl HealthManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         Ok(Self { state, signals })
     }
 
-    pub async fn start(&self) -> Result<()> {
+    pub async fn start(&self) -> tuxnite_shared::error::Result<()> {
         info!("Starting health monitor with crash recovery");
         
         let state = self.state.clone();
@@ -39,7 +39,7 @@ impl HealthManager {
         Ok(())
     }
 
-    async fn check_and_recover(state: &Arc<DaemonStateManager>, signals: &Arc<SignalEmitter>) -> Result<()> {
+    async fn check_and_recover(state: &Arc<DaemonStateManager>, signals: &Arc<SignalEmitter>) -> tuxnite_shared::error::Result<()> {
         let current_state = state.get_state().await;
         
         // Only recover if we're supposed to be running
@@ -72,7 +72,7 @@ impl HealthManager {
             signals.emit_error("ComposerDead", "Android composer HAL died").await?;
             
             // Restart audio HAL as it often fixes composer issues
-            restart_audio_hal().await?;
+            Self::restart_audio_hal().await?;
         }
 
         // Check Android boot
@@ -85,7 +85,7 @@ impl HealthManager {
         let ip_assigned = check_ip_assigned().await;
         if !ip_assigned {
             warn!("No IP assigned, attempting network repair");
-            repair_network().await?;
+            Self::repair_network().await?;
         }
 
         // Update health status
@@ -104,14 +104,14 @@ impl HealthManager {
         Ok(())
     }
 
-    async fn restart_audio_hal() -> Result<()> {
+    async fn restart_audio_hal() -> tuxnite_shared::error::Result<()> {
         info!("Restarting Android audio HAL");
         waydroid_shell("setprop ctl.restart audioserver")?;
         tokio::time::sleep(Duration::from_secs(3)).await;
         Ok(())
     }
 
-    async fn repair_network() -> Result<()> {
+    async fn repair_network() -> tuxnite_shared::error::Result<()> {
         info!("Repairing network (DNS, nftables)");
         // This would run the net-doctor script from liwinux
         run_command("bash", &["-c", "scripts/liw-net-doctor.sh"])?;

@@ -16,6 +16,9 @@ pub enum TuxNiteError {
     #[error("Configuration error: {0}")]
     Config(#[from] config::ConfigError),
 
+    #[error("TOML serialization error: {0}")]
+    TomlSer(#[from] toml::ser::Error),
+
     #[error("Process error: {0}")]
     Process(String),
 
@@ -66,6 +69,12 @@ pub enum TuxNiteError {
 
     #[error("Internal error: {0}")]
     Internal(String),
+
+    #[error("Anyhow error: {0}")]
+    Anyhow(#[from] anyhow::Error),
+
+    #[error("Parse integer error: {0}")]
+    ParseInt(#[from] std::num::ParseIntError),
 }
 
 pub type Result<T> = std::result::Result<T, TuxNiteError>;

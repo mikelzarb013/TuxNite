@@ -3,11 +3,11 @@
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::{info, error, debug};
-use crate::types::*;
-use crate::error::*;
-use crate::util::*;
-use super::state::DaemonStateManager;
-use super::signals::SignalEmitter;
+use tuxnite_shared::types::*;
+use tuxnite_shared::error::*;
+use tuxnite_shared::util::*;
+use crate::manager::state::DaemonStateManager;
+use crate::manager::signals::SignalEmitter;
 
 pub struct DisplayManager {
     state: Arc<DaemonStateManager>,
@@ -16,7 +16,7 @@ pub struct DisplayManager {
 }
 
 impl DisplayManager {
-    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> Result<Self> {
+    pub async fn new(state: Arc<DaemonStateManager>, signals: Arc<SignalEmitter>) -> tuxnite_shared::error::Result<Self> {
         let config = DisplayConfig::default();
         
         let manager = Self {
@@ -31,7 +31,7 @@ impl DisplayManager {
         Ok(manager)
     }
 
-    async fn apply_config_internal(&self, config: &DisplayConfig) -> Result<()> {
+    async fn apply_config_internal(&self, config: &DisplayConfig) -> tuxnite_shared::error::Result<()> {
         info!("Applying display config: {}x{}@{}Hz, FPS limit: {}, VSync: {}, Mode: {:?}", 
             config.width, config.height, config.refresh_rate, config.fps_limit, config.vsync, config.mode);
 
@@ -80,44 +80,44 @@ impl DisplayManager {
         self.config.read().await.clone()
     }
 
-    pub async fn set_resolution(&self, width: u32, height: u32) -> Result<()> {
+    pub async fn set_resolution(&self, width: u32, height: u32) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.width = width;
         config.height = height;
         self.apply_config_internal(&config).await
     }
 
-    pub async fn set_fps_limit(&self, limit: u32) -> Result<()> {
+    pub async fn set_fps_limit(&self, limit: u32) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.fps_limit = limit;
         self.apply_config_internal(&config).await
     }
 
-    pub async fn set_refresh_rate(&self, rate: u32) -> Result<()> {
+    pub async fn set_refresh_rate(&self, rate: u32) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.refresh_rate = rate;
         self.apply_config_internal(&config).await
     }
 
-    pub async fn set_vsync(&self, enabled: bool) -> Result<()> {
+    pub async fn set_vsync(&self, enabled: bool) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.vsync = enabled;
         self.apply_config_internal(&config).await
     }
 
-    pub async fn set_mode(&self, mode: DisplayMode) -> Result<()> {
+    pub async fn set_mode(&self, mode: DisplayMode) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.mode = mode;
         self.apply_config_internal(&config).await
     }
 
-    pub async fn set_scaling(&self, scaling: f64) -> Result<()> {
+    pub async fn set_scaling(&self, scaling: f64) -> tuxnite_shared::error::Result<()> {
         let mut config = self.config.write().await;
         config.scaling = scaling;
         self.apply_config_internal(&config).await
     }
 
-    pub async fn apply_config(&self, config: DisplayConfig) -> Result<()> {
+    pub async fn apply_config(&self, config: DisplayConfig) -> tuxnite_shared::error::Result<()> {
         *self.config.write().await = config.clone();
         self.apply_config_internal(&config).await
     }

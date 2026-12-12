@@ -1,8 +1,6 @@
 //! D-Bus interface definitions for TuxNite
 
-use zbus::{interface, proxy, dbus_proxy, dbus_interface};
-use zvariant_derive::{Type, OwnedValue, Dict, Str, Array, OwnedDict, OwnedArray};
-use serde::{Deserialize, Serialize};
+use zbus::{proxy, interface};
 use crate::types::*;
 
 // Re-export types for D-Bus
@@ -14,208 +12,244 @@ pub use crate::types::{
     InputConfig, FortniteConfig, GooglePlayConfig, MonitoringConfig, AdvancedConfig,
 };
 
-/// TuxNite Manager D-Bus Interface
-#[dbus_interface(name = "id.tuxnite.Manager1")]
-pub trait Manager {
+/// Manager interface implementation struct
+pub struct ManagerInterface;
+
+#[interface(name = "id.tuxnite.Manager1")]
+impl ManagerInterface {
     // Properties
-    #[dbus_property]
-    fn state(&self) -> DaemonState;
+    #[zbus(property)]
+    fn state(&self) -> String {
+        DaemonState::Stopped.to_string()
+    }
 
-    #[dbus_property]
-    fn health_json(&self) -> String;
+    #[zbus(property)]
+    fn health_json(&self) -> String {
+        "{}".to_string()
+    }
 
-    #[dbus_property]
-    fn graphics_backend(&self) -> GraphicsBackend;
+    #[zbus(property)]
+    fn graphics_backend(&self) -> String {
+        GraphicsBackend::Auto.to_string()
+    }
 
-    #[dbus_property]
-    fn arm_translation(&self) -> ArmTranslationBackend;
+    #[zbus(property)]
+    fn arm_translation(&self) -> String {
+        ArmTranslationBackend::Auto.to_string()
+    }
 
-    #[dbus_property]
-    fn performance_profile(&self) -> PerformanceProfile;
+    #[zbus(property)]
+    fn performance_profile(&self) -> String {
+        PerformanceProfile::Balanced.to_string()
+    }
 
-    #[dbus_property]
-    fn current_resolution(&self) -> Resolution;
+    #[zbus(property)]
+    fn current_resolution(&self) -> String {
+        Resolution::default().to_string()
+    }
 
-    #[dbus_property]
-    fn current_fps_limit(&self) -> u32;
+    #[zbus(property)]
+    fn current_fps_limit(&self) -> u32 {
+        0
+    }
 
-    #[dbus_property]
-    fn gpu_usage(&self) -> f64;
+    #[zbus(property)]
+    fn gpu_usage(&self) -> f64 {
+        0.0
+    }
 
-    #[dbus_property]
-    fn cpu_usage(&self) -> f64;
+    #[zbus(property)]
+    fn cpu_usage(&self) -> f64 {
+        0.0
+    }
 
-    #[dbus_property]
-    fn ram_usage(&self) -> u64;
+    #[zbus(property)]
+    fn ram_usage(&self) -> u64 {
+        0
+    }
 
-    #[dbus_property]
-    fn fps(&self) -> f64;
+    #[zbus(property)]
+    fn fps(&self) -> f64 {
+        0.0
+    }
 
-    #[dbus_property]
-    fn frame_time_ms(&self) -> f64;
+    #[zbus(property)]
+    fn frame_time_ms(&self) -> f64 {
+        0.0
+    }
 
     // Methods
     /// Start Android container
-    fn start_android(&self) -> zbus::Result<()>;
+    fn start_android(&self) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Stop Android container
-    fn stop_android(&self) -> zbus::Result<()>;
+    fn stop_android(&self) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Restart Android container
-    fn restart_android(&self) -> zbus::Result<()>;
+    fn restart_android(&self) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Launch Fortnite
-    fn launch_fortnite(&self) -> zbus::Result<()>;
+    fn launch_fortnite(&self) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Launch Chrome
-    fn launch_chrome(&self) -> zbus::Result<()>;
+    fn launch_chrome(&self) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Open Play Store
-    fn open_play_store(&self) -> zbus::Result<()>;
+    fn open_play_store(&self) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Set display resolution
-    fn set_resolution(&self, width: u32, height: u32) -> zbus::Result<()>;
+    fn set_resolution(&self, _width: u32, _height: u32) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Set FPS limit (0 = uncapped)
-    fn set_fps_limit(&self, limit: u32) -> zbus::Result<()>;
+    fn set_fps_limit(&self, _limit: u32) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Set performance profile
-    fn set_performance_profile(&self, profile: PerformanceProfile) -> zbus::Result<()>;
+    fn set_performance_profile(&self, _profile: PerformanceProfile) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Set graphics backend
-    fn set_graphics_backend(&self, backend: GraphicsBackend) -> zbus::Result<()>;
+    fn set_graphics_backend(&self, _backend: GraphicsBackend) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Run first-time setup
-    fn run_first_time_setup(&self) -> zbus::Result<SetupReport>;
+    fn run_first_time_setup(&self) -> zbus::fdo::Result<SetupReport> {
+        Ok(SetupReport::default())
+    }
 
     /// Check for Fortnite updates
-    fn check_fortnite_updates(&self) -> zbus::Result<String>;
+    fn check_fortnite_updates(&self) -> zbus::fdo::Result<String> {
+        Ok("No updates".to_string())
+    }
 
     /// Get diagnostics
-    fn get_diagnostics(&self) -> zbus::Result<String>;
+    fn get_diagnostics(&self) -> zbus::fdo::Result<String> {
+        Ok("{}".to_string())
+    }
 
     /// Get full configuration
-    fn get_config(&self) -> zbus::Result<String>;
+    fn get_config(&self) -> zbus::fdo::Result<String> {
+        Ok("{}".to_string())
+    }
 
     /// Set configuration (JSON)
-    fn set_config(&self, config_json: &str) -> zbus::Result<()>;
+    fn set_config(&self, _config_json: &str) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Apply display configuration
-    fn apply_display_config(&self, config: DisplayConfig) -> zbus::Result<()>;
+    fn apply_display_config(&self, _config: DisplayConfig) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Apply performance configuration
-    fn apply_performance_config(&self, config: PerformanceConfig) -> zbus::Result<()>;
+    fn apply_performance_config(&self, _config: PerformanceConfig) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Apply input configuration
-    fn apply_input_config(&self, config: InputConfig) -> zbus::Result<()>;
+    fn apply_input_config(&self, _config: InputConfig) -> zbus::fdo::Result<()> {
+        Ok(())
+    }
 
     /// Get available GPU backends
-    fn get_available_gpu_backends(&self) -> zbus::Result<Vec<GraphicsBackend>>;
+    fn get_available_gpu_backends(&self) -> zbus::fdo::Result<Vec<GraphicsBackend>> {
+        Ok(vec![GraphicsBackend::Auto])
+    }
 
     /// Get available ARM translation backends
-    fn get_available_arm_backends(&self) -> zbus::Result<Vec<ArmTranslationBackend>>;
+    fn get_available_arm_backends(&self) -> zbus::fdo::Result<Vec<ArmTranslationBackend>> {
+        Ok(vec![ArmTranslationBackend::Auto])
+    }
 
     /// Get system information
-    fn get_system_info(&self) -> zbus::Result<String>;
+    fn get_system_info(&self) -> zbus::fdo::Result<String> {
+        Ok("{}".to_string())
+    }
 
-    // Signals
-    #[dbus_signal]
-    fn state_changed(&self, new_state: DaemonState) -> zbus::Result<()>;
-
-    #[dbus_signal]
-    fn health_changed(&self, health_json: &str) -> zbus::Result<()>;
-
-    #[dbus_signal]
-    fn error(&self, error_name: &str, message: &str) -> zbus::Result<()>;
-
-    #[dbus_signal]
-    fn fortnite_update_available(&self, version: &str) -> zbus::Result<()>;
-
-    #[dbus_signal]
-    fn setup_progress(&self, step: &str, progress: u32) -> zbus::Result<()>;
-
-    #[dbus_signal]
-    fn setup_complete(&self, report: SetupReport) -> zbus::Result<()>;
 }
 
 /// Proxy for the Manager interface (for clients)
-#[dbus_proxy(
+#[proxy(
     interface = "id.tuxnite.Manager1",
     default_service = "id.tuxnite.Manager1",
     default_path = "/id/tuxnite/Manager1"
 )]
 pub trait ManagerProxy {
     // Properties
-    #[dbus_property]
-    fn state(&self) -> zbus::Result<DaemonState>;
+    #[zbus(property)]
+    fn state(&self) -> zbus::fdo::Result<String>;
 
-    #[dbus_property]
-    fn health_json(&self) -> zbus::Result<String>;
+    #[zbus(property)]
+    fn health_json(&self) -> zbus::fdo::Result<String>;
 
-    #[dbus_property]
-    fn graphics_backend(&self) -> zbus::Result<GraphicsBackend>;
+    #[zbus(property)]
+    fn graphics_backend(&self) -> zbus::fdo::Result<String>;
 
-    #[dbus_property]
-    fn arm_translation(&self) -> zbus::Result<ArmTranslationBackend>;
+    #[zbus(property)]
+    fn arm_translation(&self) -> zbus::fdo::Result<String>;
 
-    #[dbus_property]
-    fn performance_profile(&self) -> zbus::Result<PerformanceProfile>;
+    #[zbus(property)]
+    fn performance_profile(&self) -> zbus::fdo::Result<String>;
 
-    #[dbus_property]
-    fn current_resolution(&self) -> zbus::Result<Resolution>;
+    #[zbus(property)]
+    fn current_resolution(&self) -> zbus::fdo::Result<String>;
 
-    #[dbus_property]
-    fn current_fps_limit(&self) -> zbus::Result<u32>;
+    #[zbus(property)]
+    fn current_fps_limit(&self) -> zbus::fdo::Result<u32>;
 
-    #[dbus_property]
-    fn gpu_usage(&self) -> zbus::Result<f64>;
+    #[zbus(property)]
+    fn gpu_usage(&self) -> zbus::fdo::Result<f64>;
 
-    #[dbus_property]
-    fn cpu_usage(&self) -> zbus::Result<f64>;
+    #[zbus(property)]
+    fn cpu_usage(&self) -> zbus::fdo::Result<f64>;
 
-    #[dbus_property]
-    fn ram_usage(&self) -> zbus::Result<u64>;
+    #[zbus(property)]
+    fn ram_usage(&self) -> zbus::fdo::Result<u64>;
 
-    #[dbus_property]
-    fn fps(&self) -> zbus::Result<f64>;
+    #[zbus(property)]
+    fn fps(&self) -> zbus::fdo::Result<f64>;
 
-    #[dbus_property]
-    fn frame_time_ms(&self) -> zbus::Result<f64>;
+    #[zbus(property)]
+    fn frame_time_ms(&self) -> zbus::fdo::Result<f64>;
 
     // Methods
-    fn start_android(&self) -> zbus::Result<()>;
-    fn stop_android(&self) -> zbus::Result<()>;
-    fn restart_android(&self) -> zbus::Result<()>;
-    fn launch_fortnite(&self) -> zbus::Result<()>;
-    fn launch_chrome(&self) -> zbus::Result<()>;
-    fn open_play_store(&self) -> zbus::Result<()>;
-    fn set_resolution(&self, width: u32, height: u32) -> zbus::Result<()>;
-    fn set_fps_limit(&self, limit: u32) -> zbus::Result<()>;
-    fn set_performance_profile(&self, profile: PerformanceProfile) -> zbus::Result<()>;
-    fn set_graphics_backend(&self, backend: GraphicsBackend) -> zbus::Result<()>;
-    fn run_first_time_setup(&self) -> zbus::Result<SetupReport>;
-    fn check_fortnite_updates(&self) -> zbus::Result<String>;
-    fn get_diagnostics(&self) -> zbus::Result<String>;
-    fn get_config(&self) -> zbus::Result<String>;
-    fn set_config(&self, config_json: &str) -> zbus::Result<()>;
-    fn apply_display_config(&self, config: DisplayConfig) -> zbus::Result<()>;
-    fn apply_performance_config(&self, config: PerformanceConfig) -> zbus::Result<()>;
-    fn apply_input_config(&self, config: InputConfig) -> zbus::Result<()>;
-    fn get_available_gpu_backends(&self) -> zbus::Result<Vec<GraphicsBackend>>;
-    fn get_available_arm_backends(&self) -> zbus::Result<Vec<ArmTranslationBackend>>;
-    fn get_system_info(&self) -> zbus::Result<String>;
-
-    // Signals
-    #[dbus_signal]
-    fn state_changed(&self, new_state: DaemonState);
-    #[dbus_signal]
-    fn health_changed(&self, health_json: &str);
-    #[dbus_signal]
-    fn error(&self, error_name: &str, message: &str);
-    #[dbus_signal]
-    fn fortnite_update_available(&self, version: &str);
-    #[dbus_signal]
-    fn setup_progress(&self, step: &str, progress: u32);
-    #[dbus_signal]
-    fn setup_complete(&self, report: SetupReport);
+    fn start_android(&self) -> zbus::fdo::Result<()>;
+    fn stop_android(&self) -> zbus::fdo::Result<()>;
+    fn restart_android(&self) -> zbus::fdo::Result<()>;
+    fn launch_fortnite(&self) -> zbus::fdo::Result<()>;
+    fn launch_chrome(&self) -> zbus::fdo::Result<()>;
+    fn open_play_store(&self) -> zbus::fdo::Result<()>;
+    fn set_resolution(&self, width: u32, height: u32) -> zbus::fdo::Result<()>;
+    fn set_fps_limit(&self, limit: u32) -> zbus::fdo::Result<()>;
+    fn set_performance_profile(&self, profile: PerformanceProfile) -> zbus::fdo::Result<()>;
+    fn set_graphics_backend(&self, backend: GraphicsBackend) -> zbus::fdo::Result<()>;
+    fn run_first_time_setup(&self) -> zbus::fdo::Result<SetupReport>;
+    fn check_fortnite_updates(&self) -> zbus::fdo::Result<String>;
+    fn get_diagnostics(&self) -> zbus::fdo::Result<String>;
+    fn get_config(&self) -> zbus::fdo::Result<String>;
+    fn set_config(&self, config_json: &str) -> zbus::fdo::Result<()>;
+    fn apply_display_config(&self, config: DisplayConfig) -> zbus::fdo::Result<()>;
+    fn apply_performance_config(&self, config: PerformanceConfig) -> zbus::fdo::Result<()>;
+    fn apply_input_config(&self, config: InputConfig) -> zbus::fdo::Result<()>;
+    fn get_available_gpu_backends(&self) -> zbus::fdo::Result<Vec<GraphicsBackend>>;
+    fn get_available_arm_backends(&self) -> zbus::fdo::Result<Vec<ArmTranslationBackend>>;
+    fn get_system_info(&self) -> zbus::fdo::Result<String>;
 }

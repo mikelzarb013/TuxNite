@@ -11,12 +11,13 @@ publish = false
 tokio = { workspace = true, features = ["full"] }
 async-trait = { workspace = true }
 zbus = { workspace = true }
+zbus_xml = { workspace = true, optional = true }
 zvariant = { workspace = true }
+zvariant_derive = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-serde_toml = { workspace = true }
 toml = { workspace = true }
-config = { workspace = true }
+config = { workspace = true, default-features = false, features = ["toml", "json", "yaml", "ini", "ron"] }
 tracing = { workspace = true }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
@@ -28,9 +29,10 @@ blake3 = { workspace = true }
 
 # Additional shared deps
 bitflags = "2.5"
-strum = { version = "0.26", features = ["derive", "serde"] }
+strum = { version = "0.26", features = ["derive"] }
 indexmap = "2.2"
+dirs = { workspace = true }
 
 [features]
 default = []
-dbus_xml = ["zbus/xml"]
+dbus_xml = ["zbus_xml"]
