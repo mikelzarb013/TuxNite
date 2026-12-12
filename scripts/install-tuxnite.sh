@@ -48,7 +48,7 @@ check_root() {
 check_requirements() {
     log_info "Checking system requirements..."
     
-    [[ -z "$WAYLAND_DISPLAY" && "$XDG_SESSION_TYPE" != "wayland" ]] && \
+    [[ -z "${WAYLAND_DISPLAY:-}" && "${XDG_SESSION_TYPE:-}" != "wayland" ]] && \
         log_warning "Not on Wayland. TuxNite works best on Wayland."
     
     local kv=($(uname -r | cut -d. -f1,2 | tr '.' ' '))
