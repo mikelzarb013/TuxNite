@@ -78,7 +78,7 @@ install_dependencies() {
         debian)
             sudo apt update -qq
             # Add Waydroid repository for Debian
-            if ! grep -q "waydroid" /etc/apt/sources.list.d/*.list 2>/dev/null; then
+            if ! grep -q "repo.waydro.id" /etc/apt/sources.list.d/*.list 2>/dev/null; then
                 sudo apt install -y -qq curl gnupg2
                 # Get Debian codename for Waydroid repo
                 local debian_codename=$(source /etc/os-release && echo "$VERSION_CODENAME")
