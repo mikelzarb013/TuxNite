@@ -1,0 +1,28 @@
+[Unit]
+Description=TuxNite Android Gaming Daemon
+Documentation=https://github.com/mikelzarb013/TuxNite
+After=graphical-session.target wayland-session.target
+Requires=waydroid-container.service
+BindsTo=waydroid-container.service
+
+[Service]
+Type=dbus
+BusName=id.tuxnite.Manager1
+ExecStart=@BINDIR@/tuxnited
+Restart=on-failure
+RestartSec=5
+Environment=RUST_BACKTRACE=1
+Environment=WAYLAND_DISPLAY=%w
+StandardOutput=journal
+StandardError=journal
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=~/.local/share/tuxnite ~/.config/tuxnite ~/.cache/tuxnite
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_SYS_ADMIN CAP_SYS_RESOURCE
+
+[Install]
+WantedBy=default.target

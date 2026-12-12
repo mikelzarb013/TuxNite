@@ -1,0 +1,104 @@
+[workspace]
+resolver = "2"
+members = [
+    "src/shared",
+    "src/daemon",
+    "src/cli",
+]
+
+# Shared dependencies across all crates
+[workspace.dependencies]
+# Async runtime
+tokio = { version = "1.38", features = ["full", "tracing"] }
+async-trait = "0.1.76"
+
+# D-Bus
+zbus = { version = "4.4", features = ["tokio", "serde", "xml", "futures", "names", "fdo", "connection", "message", "export", "interface", "proxy", "signal", "property", "method", "dbus-proxy", "dbus-interface", "macros"] }
+zbus_names = { version = "4.4", features = ["tokio"] }
+zvariant = { version = "5.1", features = ["serde", "dict", "str", "array", "owned", "value", "type-dict", "type-str", "type-array", "type-owned", "derive"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_toml = "1.0"
+toml = "0.8"
+
+# Configuration
+config = "0.13"
+
+# Logging
+tracing = { version = "0.1", features = ["std"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json", "registry"] }
+tracing-appender = "0.6"
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# System interaction
+nix = { version = "0.28", features = ["process", "sys", "unistd", "fcntl", "dir", "poll", "socket", "signal", "pty", "mount", "user", "time", "sched"] }
+libc = "0.2"
+
+# Process management
+tokio-process = "1.0"
+
+# File system
+tokio-fs = "1.0"
+notify = { version = "6.1", features = ["tokio"] }
+walkdir = "2.4"
+
+# Network
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "blocking"] }
+
+# CLI
+clap = { version = "4.5", features = ["derive", "env", "wrap_help"] }
+
+# UUID
+uuid = { version = "1.7", features = ["serde", "v4", "v7"] }
+
+# Time
+chrono = { version = "0.4", features = ["serde"] }
+
+# Hashing
+blake3 = "1.5"
+
+# Compression
+flate2 = "1.0"
+
+# =============================================================================
+# Build Profile Configuration
+# =============================================================================
+
+[profile.dev]
+opt-level = 0
+debug = true
+overflow-checks = true
+lto = false
+codegen-units = 256
+rpath = false
+debug-assertions = true
+incremental = true
+
+[profile.release]
+opt-level = 3
+debug = false
+overflow-checks = false
+lto = "fat"
+codegen-units = 1
+rpath = false
+debug-assertions = false
+incremental = false
+strip = "symbols"
+panic = "abort"
+
+[profile.test]
+opt-level = 0
+debug = true
+overflow-checks = true
+lto = false
+
+[profile.bench]
+opt-level = 3
+debug = false
+overflow-checks = false
+lto = "fat"

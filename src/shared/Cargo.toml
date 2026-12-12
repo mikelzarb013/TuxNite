@@ -1,0 +1,36 @@
+[package]
+name = "tuxnite-shared"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Shared types and D-Bus definitions for TuxNite"
+publish = false
+
+[dependencies]
+# Workspace dependencies
+tokio = { workspace = true, features = ["full"] }
+async-trait = { workspace = true }
+zbus = { workspace = true }
+zvariant = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_toml = { workspace = true }
+toml = { workspace = true }
+config = { workspace = true }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+nix = { workspace = true }
+libc = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+blake3 = { workspace = true }
+
+# Additional shared deps
+bitflags = "2.5"
+strum = { version = "0.26", features = ["derive", "serde"] }
+indexmap = "2.2"
+
+[features]
+default = []
+dbus_xml = ["zbus/xml"]

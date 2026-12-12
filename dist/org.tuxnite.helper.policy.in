@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <vendor>TuxNite Project</vendor>
+  <vendor_url>https://github.com/mikelzarb013/TuxNite</vendor_url>
+  <icon_name>tuxnite</icon_name>
+  
+  <action id="org.tuxnite.helper.getprop">
+    <description>Get Waydroid property</description>
+    <message>Authentication is required to read Waydroid system properties</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.imply">org.tuxnite.helper.setprop</annotate>
+  </action>
+
+  <action id="org.tuxnite.helper.setprop">
+    <description>Set Waydroid property</description>
+    <message>Authentication is required to modify Waydroid system properties</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.tuxnite.helper.restartaudio">
+    <description>Restart Android audio HAL</description>
+    <message>Authentication is required to restart the Android audio service</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.tuxnite.helper.repairnetwork">
+    <description>Repair network configuration</description>
+    <message>Authentication is required to repair network configuration (DNS, firewall)</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.tuxnite.helper.opentouchpipe">
+    <description>Open touch injection pipe</description>
+    <message>Authentication is required to open the touch injection pipe for input mapping</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.tuxnite.helper.configurekernel">
+    <description>Configure kernel modules</description>
+    <message>Authentication is required to load kernel modules (binder, ashmem)</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

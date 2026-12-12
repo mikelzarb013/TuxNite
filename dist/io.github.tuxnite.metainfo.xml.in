@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.tuxnite</id>
+  <name>TuxNite</name>
+  <summary>Linux Android Gaming Emulator - Ultimate Fortnite Edition</summary>
+  <description>
+    <p>TuxNite is a Linux-native Android gaming emulator optimized for Fortnite Mobile, built on Waydroid with ARM64 translation, hardware GPU acceleration, and a modern Qt 6 desktop interface.</p>
+    <p>Features:</p>
+    <ul>
+      <li>Complete Android 13 (LineageOS 20) environment in LXC container</li>
+      <li>ARM64-to-x86_64 translation via libndk/libhoudini</li>
+      <li>Hardware GPU acceleration: Vulkan (Venus), OpenGL (VirGL), ANGLE</li>
+      <li>Custom resolutions up to 4K, high refresh rates, uncapped FPS</li>
+      <li>Google Play Store, Play Services, Chrome, WebView preinstalled</li>
+      <li>Fortnite Mobile installation and update management</li>
+      <li>Keyboard/mouse mapping with unbounded FPS aim</li>
+      <li>Controller support</li>
+      <li>Performance presets and real-time monitoring</li>
+      <li>Automated first-time setup</li>
+    </ul>
+  </description>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer_name>TuxNite Project</developer_name>
+  <url type="homepage">https://github.com/mikelzarb013/TuxNite</url>
+  <url type="bugtracker">https://github.com/mikelzarb013/TuxNite/issues</url>
+  <metadata_license>CC0-1.0</metadata_license>
+  <provides>
+    <binary>tuxnite</binary>
+    <binary>tuxnited</binary>
+    <binary>tuxnite-cli</binary>
+  </provides>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/mikelzarb013/TuxNite/main/assets/screenshot-dashboard.png</image>
+      <caption>Main Dashboard</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/mikelzarb013/TuxNite/main/assets/screenshot-gaming.png</image>
+      <caption>Fortnite Gaming</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.0.0" date="2026-01-15">
+      <description>Initial release</description>
+    </release>
+  </releases>
+  <categories>
+    <category>Game</category>
+    <category>Emulator</category>
+    <category>System</category>
+  </categories>
+  <keywords>
+    <keyword>Android</keyword>
+    <keyword>Gaming</keyword>
+    <keyword>Emulator</keyword>
+    <keyword>Fortnite</keyword>
+    <keyword>Waydroid</keyword>
+    <keyword>Vulkan</keyword>
+  </keywords>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence">none</content_attribute>
+    <content_attribute id="sex">none</content_attribute>
+    <content_attribute id="language">none</content_attribute>
+    <content_attribute id="drugs">none</content_attribute>
+  </content_rating>
+  <requires>
+    <requirement type="kernel">5.15</requirement>
+    <requirement type="dbus">session</requirement>
+    <requirement type="wayland">yes</requirement>
+  </requires>
+</component>

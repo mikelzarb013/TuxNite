@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1a2e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#16213e;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="tuxGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ff6b35;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#ff8550;stop-opacity:1" />
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Background circle -->
+  <circle cx="256" cy="256" r="240" fill="url(#bgGradient)" stroke="url(#tuxGradient)" stroke-width="4"/>
+  
+  <!-- Tux silhouette (simplified) -->
+  <g transform="translate(256, 256) scale(1.2)">
+    <!-- Body -->
+    <ellipse cx="0" cy="30" rx="50" ry="60" fill="black" filter="url(#glow)"/>
+    
+    <!-- Belly -->
+    <ellipse cx="0" cy="40" rx="30" ry="35" fill="white"/>
+    
+    <!-- Head -->
+    <ellipse cx="0" cy="-40" rx="45" ry="40" fill="black" filter="url(#glow)"/>
+    
+    <!-- White face patch -->
+    <ellipse cx="0" cy="-45" rx="30" ry="25" fill="white"/>
+    
+    <!-- Eyes -->
+    <ellipse cx="-15" cy="-50" rx="8" ry="10" fill="black"/>
+    <ellipse cx="15" cy="-50" rx="8" ry="10" fill="black"/>
+    <ellipse cx="-13" cy="-52" rx="3" ry="4" fill="white"/>
+    <ellipse cx="17" cy="-52" rx="3" ry="4" fill="white"/>
+    
+    <!-- Beak -->
+    <path d="M-10,-30 Q0,-20 10,-30 Q0,-25 0,-25 Z" fill="#ff6b35"/>
+    
+    <!-- Flippers -->
+    <ellipse cx="-45" cy="20" rx="12" ry="30" fill="black" transform="rotate(-30 -45 20)"/>
+    <ellipse cx="45" cy="20" rx="12" ry="30" fill="black" transform="rotate(30 45 20)"/>
+    
+    <!-- Feet -->
+    <ellipse cx="-20" cy="85" rx="15" ry="10" fill="#ff6b35"/>
+    <ellipse cx="20" cy="85" rx="15" ry="10" fill="#ff6b35"/>
+  </g>
+  
+  <!-- Game controller icon overlay -->
+  <g transform="translate(380, 380) scale(0.4)">
+    <rect x="-40" y="-30" width="80" height="60" rx="15" ry="15" fill="url(#tuxGradient)" opacity="0.9"/>
+    <circle cx="-20" cy="-10" r="10" fill="black" opacity="0.7"/>
+    <circle cx="20" cy="-10" r="10" fill="black" opacity="0.7"/>
+    <circle cx="-20" cy="-10" r="4" fill="white"/>
+    <circle cx="20" cy="-10" r="4" fill="white"/>
+    <rect x="-5" y="5" width="10" height="8" rx="2" fill="white"/>
+    <polygon points="-30,-10 -25,-15 -25,-5" fill="white" opacity="0.8"/>
+    <polygon points="30,-10 25,-15 25,-5" fill="white" opacity="0.8"/>
+  </g>
+  
+  <!-- "TUXNITE" text -->
+  <text x="256" y="460" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="url(#tuxGradient)" letter-spacing="4">TUXNITE</text>
+</svg>

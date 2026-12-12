@@ -1,0 +1,21 @@
+[package]
+name = "tuxnite-cli"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "TuxNite Command Line Interface"
+publish = false
+
+[dependencies]
+tuxnite-shared = { path = "../shared" }
+
+tokio = { workspace = true, features = ["full"] }
+zbus = { workspace = true }
+zvariant = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+clap = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }

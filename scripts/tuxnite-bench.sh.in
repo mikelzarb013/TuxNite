@@ -1,0 +1,235 @@
+#!/bin/bash
+# TuxNite Benchmark Script
+# Runs performance benchmarks for Android gaming
+
+set -euo pipefail
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+log_info() { echo -e "${BLUE}[INFO]${NC} $1"; }
+log_success() { echo -e "${GREEN}[SUCCESS]${NC} $1"; }
+log_warning() { echo -e "${YELLOW}[WARNING]${NC} $1"; }
+log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
+
+# Default values
+GAME_PACKAGE="com.epicgames.fortnite"
+DURATION=300
+OUTPUT_DIR="${HOME}/.local/share/tuxnite/benchmarks"
+ITERATIONS=1
+
+# Parse arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --game)
+            GAME_PACKAGE="$2"
+            shift 2
+            ;;
+        --duration)
+            DURATION="$2"
+            shift 2
+            ;;
+        --output)
+            OUTPUT_DIR="$2"
+            shift 2
+            ;;
+        --iterations)
+            ITERATIONS="$2"
+            shift 2
+            ;;
+        --help)
+            echo "Usage: $0 [options]"
+            echo "Options:"
+            echo "  --game <package>       Game package to benchmark (default: com.epicgames.fortnite)"
+            echo "  --duration <seconds>   Benchmark duration (default: 300)"
+            echo "  --output <dir>         Output directory (default: ~/.local/share/tuxnite/benchmarks)"
+            echo "  --iterations <n>       Number of iterations (default: 1)"
+            echo "  --help                 Show this help"
+            exit 0
+            ;;
+        *)
+            log_error "Unknown option: $1"
+            exit 1
+            ;;
+    esac
+done
+
+mkdir -p "$OUTPUT_DIR"
+
+TIMESTAMP=$(date +"%Y%m%d-%H%M%S")
+RESULTS_FILE="$OUTPUT_DIR/benchmark-$GAME_PACKAGE-$TIMESTAMP.json"
+CSV_FILE="$OUTPUT_DIR/benchmark-$GAME_PACKAGE-$TIMESTAMP.csv"
+
+log_info "Starting benchmark for $GAME_PACKAGE"
+log_info "Duration: ${DURATION}s, Iterations: $ITERATIONS"
+log_info "Results will be saved to $RESULTS_FILE"
+
+# Check if Android is running
+if ! waydroid session status | grep -q "RUNNING"; then
+    log_error "Waydroid session not running. Start Android first."
+    exit 1
+fi
+
+# Check if game is installed
+if ! waydroid shell pm list packages | grep -q "$GAME_PACKAGE"; then
+    log_error "Game $GAME_PACKAGE not installed."
+    exit 1
+fi
+
+# Run benchmark iterations
+for i in $(seq 1 $ITERATIONS); do
+    log_info "Iteration $i/$ITERATIONS"
+    
+    ITERATION_DIR="$OUTPUT_DIR/iter-$i"
+    mkdir -p "$ITERATION_DIR"
+    
+    # Start game
+    log_info "Launching $GAME_PACKAGE..."
+    waydroid shell am start -n "$GAME_PACKAGE/com.epicgames.unrealengine.GameActivity"
+    sleep 10
+    
+    # Collect metrics during gameplay
+    log_info "Collecting metrics for ${DURATION}s..."
+    
+    # Frame timing from SurfaceFlinger
+    waydroid shell dumpsys SurfaceFlinger --latency "$GAME_PACKAGE" > "$ITERATION_DIR/surfaceflinger-latency.txt" &
+    SURFACEFLINGER_PID=$!
+    
+    # GPU stats (host)
+    if command -v radeontop &> /dev/null; then
+        radeontop -d - -l "$DURATION" -i 1 > "$ITERATION_DIR/gpu-radeontop.txt" &
+    elif command -v intel_gpu_top &> /dev/null; then
+        intel_gpu_top -J -s 1000 -o "$ITERATION_DIR/gpu-intel.json" &
+    elif command -v nvidia-smi &> /dev/null; then
+        nvidia-smi dmon -s pucvmt -d 1 -c "$DURATION" > "$ITERATION_DIR/gpu-nvidia.txt" &
+    fi
+    
+    # CPU stats
+    mpstat 1 "$DURATION" > "$ITERATION_DIR/cpu-mpstat.txt" &
+    
+    # Memory stats
+    (for ((j=0; j<DURATION; j++)); do grep -E 'MemTotal|MemAvailable|SwapTotal|SwapFree' /proc/meminfo; sleep 1; done) > "$ITERATION_DIR/memory.txt" &
+    
+    # Wait for benchmark duration
+    sleep "$DURATION"
+    
+    # Stop game
+    waydroid shell am force-stop "$GAME_PACKAGE"
+    sleep 2
+    
+    # Kill background collection
+    kill $SURFACEFLINGER_PID 2>/dev/null || true
+    
+    log_success "Iteration $i completed"
+done
+
+# Process results
+log_info "Processing results..."
+
+# Parse SurfaceFlinger latency data
+cat > /tmp/parse_frames.py << 'EOF'
+import sys
+import json
+
+frame_times = []
+for line in sys.stdin:
+    parts = line.strip().split()
+    if len(parts) >= 3:
+        try:
+            intended = int(parts[0])
+            actual = int(parts[1])
+            ready = int(parts[2])
+            frame_time = (actual - intended) / 1_000_000.0  # ns to ms
+            if 0 < frame_time < 100:
+                frame_times.append(frame_time)
+        except:
+            pass
+
+if frame_times:
+    frame_times.sort()
+    count = len(frame_times)
+    p50 = frame_times[count // 2]
+    p99 = frame_times[int(count * 0.99)]
+    worst = frame_times[-1]
+    avg = sum(frame_times) / count
+    fps = 1000.0 / avg
+    jank = sum(1 for t in frame_times if t > 16.67 * 1.5)
+    jank_pct = 100.0 * jank / count
+    
+    result = {
+        "frames": count,
+        "fps": round(fps, 2),
+        "frame_time_p50_ms": round(p50, 2),
+        "frame_time_p99_ms": round(p99, 2),
+        "frame_time_worst_ms": round(worst, 2),
+        "jank_percentage": round(jank_pct, 2)
+    }
+    print(json.dumps(result))
+else:
+    print(json.dumps({"error": "No frame data"}))
+EOF
+
+# Process each iteration
+for i in $(seq 1 $ITERATIONS); do
+    ITERATION_DIR="$OUTPUT_DIR/iter-$i"
+    
+    # Frame timing
+    python3 /tmp/parse_frames.py < "$ITERATION_DIR/surfaceflinger-latency.txt" > "$ITERATION_DIR/frame-metrics.json"
+    
+    log_info "Iteration $i frame metrics:"
+    cat "$ITERATION_DIR/frame-metrics.json"
+done
+
+# Generate summary
+cat > "$RESULTS_FILE" << EOF
+{
+    "game": "$GAME_PACKAGE",
+    "timestamp": "$(date -Iseconds)",
+    "duration_seconds": $DURATION,
+    "iterations": $ITERATIONS,
+    "iterations_data": [
+EOF
+
+for i in $(seq 1 $ITERATIONS); do
+    ITERATION_DIR="$OUTPUT_DIR/iter-$i"
+    if [[ -f "$ITERATION_DIR/frame-metrics.json" ]]; then
+        cat "$ITERATION_DIR/frame-metrics.json"
+        if [[ $i -lt $ITERATIONS ]]; then
+            echo ","
+        fi
+    fi
+done
+
+cat >> "$RESULTS_FILE" << EOF
+    ]
+}
+EOF
+
+# Generate CSV summary
+echo "Iteration,FPS,FrameTime_p50_ms,FrameTime_p99_ms,FrameTime_Worst_ms,Jank_%" > "$CSV_FILE"
+for i in $(seq 1 $ITERATIONS); do
+    ITERATION_DIR="$OUTPUT_DIR/iter-$i"
+    if [[ -f "$ITERATION_DIR/frame-metrics.json" ]]; then
+        python3 -c "
+import json, sys
+with open('$ITERATION_DIR/frame-metrics.json') as f:
+    d = json.load(f)
+if 'fps' in d:
+    print(f'{i},{d[\"fps\"]},{d[\"frame_time_p50_ms\"]},{d[\"frame_time_p99_ms\"]},{d[\"frame_time_worst_ms\"]},{d[\"jank_percentage\"]}')
+"
+    fi
+done >> "$CSV_FILE"
+
+log_success "Benchmark completed!"
+log_info "Results saved to: $RESULTS_FILE"
+log_info "CSV summary: $CSV_FILE"
+
+# Print summary
+echo
+echo "=========================================="
+echo "  Benchmark Summary"
+echo "=========================================="
+cat "$CSV_FILE" | column -t -s,
