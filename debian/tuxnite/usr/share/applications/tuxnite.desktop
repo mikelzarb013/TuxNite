@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=TuxNite
+GenericName=Android Gaming Emulator
+Comment=Linux Android Gaming Emulator - Ultimate Fortnite Edition
+Exec=/usr/bin/tuxnite
+Icon=tuxnite
+Terminal=false
+Categories=Game;Emulator;System;
+StartupNotify=true
+StartupWMClass=tuxnite
+Keywords=Android;Gaming;Emulator;Fortnite;Waydroid;
+MimeType=x-scheme-handler/tuxnite;

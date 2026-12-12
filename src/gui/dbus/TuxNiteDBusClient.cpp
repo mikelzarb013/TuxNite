@@ -125,42 +125,42 @@ void TuxNiteDBusClient::showNotification(const QString &title, const QString &me
 // Async method implementations
 void TuxNiteDBusClient::startAndroid() {
     if (!m_connected) return;
-    m_interface->callWithCallback("StartAndroid", this, SLOT(onAsyncResult(QDBusMessage)));
+    m_interface->call("StartAndroid");
 }
 
 void TuxNiteDBusClient::stopAndroid() {
     if (!m_connected) return;
-    m_interface->callWithCallback("StopAndroid", this, SLOT(onAsyncResult(QDBusMessage)));
+    m_interface->call("StopAndroid");
 }
 
 void TuxNiteDBusClient::restartAndroid() {
     if (!m_connected) return;
-    m_interface->callWithCallback("RestartAndroid", this, SLOT(onAsyncResult(QDBusMessage)));
+    m_interface->call("RestartAndroid");
 }
 
 void TuxNiteDBusClient::launchFortnite() {
     if (!m_connected) return;
-    m_interface->callWithCallback("LaunchFortnite", this, SLOT(onAsyncResult(QDBusMessage)));
+    m_interface->call("LaunchFortnite");
 }
 
 void TuxNiteDBusClient::launchChrome() {
     if (!m_connected) return;
-    m_interface->callWithCallback("LaunchChrome", this, SLOT(onAsyncResult(QDBusMessage)));
+    m_interface->call("LaunchChrome");
 }
 
 void TuxNiteDBusClient::openPlayStore() {
     if (!m_connected) return;
-    m_interface->callWithCallback("OpenPlayStore", this, SLOT(onAsyncResult(QDBusMessage)));
+    m_interface->call("OpenPlayStore");
 }
 
 void TuxNiteDBusClient::setResolution(int width, int height) {
     if (!m_connected) return;
-    m_interface->callWithCallback("SetResolution", QVariantList() << width << height, this, SLOT(onAsyncResult(QDBusMessage)));
+    m_interface->call("SetResolution", width, height);
 }
 
 void TuxNiteDBusClient::setFpsLimit(int limit) {
     if (!m_connected) return;
-    m_interface->callWithCallback("SetFpsLimit", QVariantList() << limit, this, SLOT(onAsyncResult(QDBusMessage)));
+    m_interface->call("SetFpsLimit", limit);
 }
 
 void TuxNiteDBusClient::setVsync(bool enabled) {
@@ -177,12 +177,12 @@ void TuxNiteDBusClient::setDisplayMode(const QString &mode) {
 
 void TuxNiteDBusClient::setPerformanceProfile(const QString &profile) {
     if (!m_connected) return;
-    m_interface->callWithCallback("SetPerformanceProfile", QVariantList() << profile, this, SLOT(onAsyncResult(QDBusMessage)));
+    m_interface->call("SetPerformanceProfile", profile);
 }
 
 void TuxNiteDBusClient::setGraphicsBackend(const QString &backend) {
     if (!m_connected) return;
-    m_interface->callWithCallback("SetGraphicsBackend", QVariantList() << backend, this, SLOT(onAsyncResult(QDBusMessage)));
+    m_interface->call("SetGraphicsBackend", backend);
 }
 
 // Signal handlers
@@ -219,11 +219,5 @@ void TuxNiteDBusClient::onSetupProgress(const QDBusMessage &msg) {
 void TuxNiteDBusClient::onSetupComplete(const QDBusMessage &msg) {
     if (msg.arguments().size() >= 1) {
         emit setupComplete(msg.arguments().at(0).toMap());
-    }
-}
-
-void TuxNiteDBusClient::onAsyncResult(QDBusMessage msg) {
-    if (msg.type() == QDBusMessage::ErrorMessage) {
-        qWarning() << "D-Bus call failed:" << msg.errorMessage();
     }
 }

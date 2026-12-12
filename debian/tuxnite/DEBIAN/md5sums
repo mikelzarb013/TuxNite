@@ -1,0 +1,14 @@
+a651d5c357dc1fc4d6bc76ba443475b1  usr/bin/install-tuxnite.sh
+d4e7557b1a51cde3a6d62e953f0b715c  usr/bin/tuxnite
+4eca38882e37762387f0133f944e1d04  usr/bin/tuxnite-bench
+862218882ff9dc8f3aee2ded9ec9f02b  usr/bin/tuxnite-cli
+9cfc8a78b4adf32567c2e9fe37f7b63e  usr/bin/tuxnited
+b43d5a258029b0d27694d62484f116e3  usr/bin/uninstall-tuxnite.sh
+aa2f3a6ebd05abc928355e004b46f41d  usr/lib/systemd/user/tuxnited.service
+67325fc86ed561fc6da5cbeb9dce9b80  usr/share/applications/tuxnite.desktop
+47740f4b641f9668da569ff370d29161  usr/share/dbus-1/system.d/id.tuxnite.Manager1.conf
+b261f82314553bbad133cd3fece24187  usr/share/doc/tuxnite/changelog.Debian.gz
+d669286f5c5055fabebb9da111983db9  usr/share/doc/tuxnite/copyright
+e4bcd92e999cbe99e80e45d7b1f6ee7c  usr/share/icons/hicolor/scalable/apps/tuxnite.svg
+9f785dd83d5624bddfb544fa9572b1e6  usr/share/metainfo/io.github.tuxnite.metainfo.xml
+5d9366914a80efa4d04494dd96ebcbdd  usr/share/polkit-1/actions/org.tuxnite.helper.policy

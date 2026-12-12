@@ -20,6 +20,7 @@ public:
 signals:
     void refreshAppsRequested();
     void uninstallAppRequested(const QString &packageName);
+    void openPlayStoreRequested();
 
 private:
     void setupUI();

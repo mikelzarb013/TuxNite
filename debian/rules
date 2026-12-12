@@ -1,0 +1,60 @@
+#!/usr/bin/make -f
+# TuxNite Debian package build rules
+
+export DH_VERBOSE=1
+export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+export DEB_CFLAGS_MAINT_APPEND=-fstack-protector-strong
+export DEB_CXXFLAGS_MAINT_APPEND=-fstack-protector-strong
+export DEB_LDFLAGS_MAINT_APPEND=-Wl,-z,relro,-z,now
+
+# Use Rust's release profile
+export CARGO_PROFILE_RELEASE_LTO=true
+export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+
+%:
+	dh $@ --buildsystem=meson --parallel
+
+override_dh_auto_configure:
+	# Use cargo to build Rust binaries first
+	cargo build --release --workspace --bin tuxnited --bin tuxnite-cli
+	# Then configure meson for C++ GUI
+	dh_auto_configure -- --prefix=/usr --buildtype=release
+
+override_dh_auto_build:
+	# Rust binaries already built, build C++ GUI with meson
+	dh_auto_build
+
+override_dh_auto_install:
+	# Install via meson
+	dh_auto_install
+	
+	# Install Rust binaries manually to ensure they're in the package
+	install -Dm755 target/release/tuxnited debian/tuxnite/usr/bin/tuxnited
+	install -Dm755 target/release/tuxnite-cli debian/tuxnite/usr/bin/tuxnite-cli
+
+override_dh_auto_clean:
+	dh_auto_clean
+	cargo clean
+	rm -rf build
+
+override_dh_installinit:
+	dh_installinit --name=tuxnited
+
+override_dh_installsystemd:
+	dh_installsystemd --name=tuxnited
+
+# Don't strip debug symbols from Rust binaries (they're large anyway)
+override_dh_strip:
+	dh_strip --exclude=tuxnited --exclude=tuxnite-cli
+
+# Don't run tests during build (requires running Android container)
+override_dh_auto_test:
+	@echo "Skipping tests (requires Android container)"
+
+# Generate shlibs for C++ parts only
+override_dh_makeshlibs:
+	dh_makeshlibs --exclude=tuxnited --exclude=tuxnite-cli
+
+# Don't compress large binaries
+override_dh_compress:
+	dh_compress -Xtuxnited -Xtuxnite-cli

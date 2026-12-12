@@ -1,0 +1,16 @@
+tuxnite (1.0.0-1) unstable; urgency=medium
+
+  * Initial release of TuxNite Linux Android Gaming Emulator
+  * Complete Android ARM64 application compatibility via Waydroid
+  * Hardware GPU acceleration with Vulkan and OpenGL ES support
+  * Custom screen resolutions (720p to 4K) and custom aspect ratios
+  * High-refresh-rate rendering with uncapped FPS configuration
+  * Low input latency with keyboard, mouse, and controller support
+  * Google Play Store, Play Services, Chrome pre-installed
+  * Automated first-time setup with hardware detection
+  * Performance presets (Maximum, Balanced, Compatibility, Custom)
+  * Modern Qt 6 desktop interface with real-time monitoring
+  * ARM64-to-x86_64 translation support
+  * Persistent Android storage
+
+ -- TuxNite Team <mikelzarb013@gmail.com>  Thu, 12 Dec 2024 18:00:00 +0000

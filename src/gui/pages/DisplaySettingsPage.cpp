@@ -223,7 +223,7 @@ void DisplaySettingsPage::populateResolutionPresets() {
 
     for (const auto &p : presets) {
         m_resolutionPresetCombo->addItem(p.name);
-        m_resolutionPresetCombo->setItemData(m_resolutionPresetCombo->count() - 1, qMakePair(p.w, p.h));
+        m_resolutionPresetCombo->setItemData(m_resolutionPresetCombo->count() - 1, QVariant::fromValue(qMakePair(p.w, p.h)));
     }
 
     m_resolutionPresetCombo->setCurrentText("1080p (1920x1080)");

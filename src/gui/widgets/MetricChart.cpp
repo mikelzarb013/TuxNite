@@ -7,9 +7,9 @@
 #include <QPainter>
 
 MetricChart::MetricChart(const QString &title, const QString &color, double minY, double maxY, QWidget *parent)
-    : QChartView(parent), m_color(color), m_minY(minY), m_maxY(maxY) {
+    : QChartView(parent), m_minY(minY), m_maxY(maxY), m_color(color) {
     setupChart();
-    setTitle(title);
+    chart()->setTitle(title);
     setRenderHint(QPainter::Antialiasing);
     setMinimumHeight(150);
 }

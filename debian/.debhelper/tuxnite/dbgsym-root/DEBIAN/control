@@ -1,0 +1,12 @@
+Package: tuxnite-dbgsym
+Source: tuxnite
+Version: 1.0.0-1
+Auto-Built-Package: debug-symbols
+Architecture: amd64
+Maintainer: TuxNite Team <mikelzarb013@gmail.com>
+Installed-Size: 2630
+Depends: tuxnite (= 1.0.0-1)
+Section: debug
+Priority: optional
+Description: debug symbols for tuxnite
+Build-Ids: 65384253672198debd8f46ffc9c100e753e82fa1

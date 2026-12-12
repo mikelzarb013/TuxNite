@@ -1,0 +1,12 @@
+# TuxNite desktop file
+[Desktop Entry]
+Type=Application
+Name=TuxNite
+Comment=Linux Android Gaming Emulator - Fortnite Edition
+Exec=tuxnite
+Icon=tuxnite
+Terminal=false
+Categories=Game;Emulator;
+StartupNotify=true
+Keywords=Android;Gaming;Fortnite;Emulator;ARM64;Vulkan;
+StartupWMClass=tuxnite

@@ -27,6 +27,8 @@ signals:
     void launchFortniteRequested();
     void launchChromeRequested();
     void openPlayStoreRequested();
+    void setupRequested();
+    void profileChanged(const QString &profile);
 
 public slots:
     void updateStatus(const QString &state);

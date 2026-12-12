@@ -168,29 +168,17 @@ qt6.preprocess()
 gui_sources = files([
   'src/gui/main.cpp',
   'src/gui/MainWindow.cpp',
-  'src/gui/MainWindow.hpp',
   'src/gui/TuxNiteApplication.cpp',
-  'src/gui/TuxNiteApplication.hpp',
   'src/gui/pages/DashboardPage.cpp',
-  'src/gui/pages/DashboardPage.hpp',
   'src/gui/pages/DisplaySettingsPage.cpp',
-  'src/gui/pages/DisplaySettingsPage.hpp',
   'src/gui/pages/PerformanceSettingsPage.cpp',
-  'src/gui/pages/PerformanceSettingsPage.hpp',
   'src/gui/pages/AndroidSettingsPage.cpp',
-  'src/gui/pages/AndroidSettingsPage.hpp',
   'src/gui/pages/MonitoringPage.cpp',
-  'src/gui/pages/MonitoringPage.hpp',
   'src/gui/widgets/StatusCard.cpp',
-  'src/gui/widgets/StatusCard.hpp',
   'src/gui/widgets/MetricChart.cpp',
-  'src/gui/widgets/MetricChart.hpp',
   'src/gui/widgets/PerformanceProfileSelector.cpp',
-  'src/gui/widgets/PerformanceProfileSelector.hpp',
   'src/gui/dbus/TuxNiteDBusClient.cpp',
-  'src/gui/dbus/TuxNiteDBusClient.hpp',
   'src/gui/config/ConfigManager.cpp',
-  'src/gui/config/ConfigManager.hpp',
 ])
 
 # Generate moc files for Qt objects
@@ -213,11 +201,15 @@ gui_moc = qt6.compile_moc(headers: gui_moc_headers)
 
 gui_qrc = qt6.compile_resources(sources: ['src/gui/resources.qrc'])
 
+# Include directories for C++ sources
+gui_inc = include_directories('src/gui', 'src/gui/pages', 'src/gui/widgets', 'src/gui/dbus', 'src/gui/config')
+
 tuxnite_gui = executable('tuxnite',
   gui_sources,
   gui_moc,
   gui_qrc,
   dependencies: qt6_deps,
+  include_directories: gui_inc,
   link_args: [
     '-Wl,--no-undefined',
   ],

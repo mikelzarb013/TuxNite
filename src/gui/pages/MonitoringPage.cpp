@@ -15,6 +15,7 @@
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QDebug>
+#include <QRandomGenerator>
 
 MonitoringPage::MonitoringPage(QWidget *parent)
     : QWidget(parent) {
@@ -310,15 +311,15 @@ void MonitoringPage::updateChartData() {
     m_dataIndex++;
     
     // FPS data (simulate 60 FPS with some variation)
-    double fps = 60.0 + qSin(m_dataIndex * 0.1) * 5.0 + (qrand() % 10 - 5) * 0.5;
+    double fps = 60.0 + qSin(m_dataIndex * 0.1) * 5.0 + (QRandomGenerator::global()->bounded(10) - 5) * 0.5;
     m_fpsData.append(QPointF(m_dataIndex, fps));
     
     // CPU data
-    double cpu = 40.0 + qSin(m_dataIndex * 0.05) * 15.0 + (qrand() % 20 - 10) * 0.5;
+    double cpu = 40.0 + qSin(m_dataIndex * 0.05) * 15.0 + (QRandomGenerator::global()->bounded(20) - 10) * 0.5;
     m_cpuData.append(QPointF(m_dataIndex, qBound(0.0, cpu, 100.0)));
     
     // GPU data
-    double gpu = 60.0 + qSin(m_dataIndex * 0.07) * 20.0 + (qrand() % 10 - 5) * 0.5;
+    double gpu = 60.0 + qSin(m_dataIndex * 0.07) * 20.0 + (QRandomGenerator::global()->bounded(10) - 5) * 0.5;
     m_gpuData.append(QPointF(m_dataIndex, qBound(0.0, gpu, 100.0)));
     
     // RAM data
