@@ -77,6 +77,15 @@ install_dependencies() {
     case "$distro" in
         debian)
             sudo apt update -qq
+            # Add Waydroid repository for Debian
+            if ! grep -q "waydroid" /etc/apt/sources.list.d/*.list 2>/dev/null; then
+                sudo apt install -y -qq curl gnupg2
+                echo 'deb [signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id/ stable main' | \
+                    sudo tee /etc/apt/sources.list.d/waydroid.list > /dev/null
+                curl -fsSL https://repo.waydro.id/waydroid.gpg | \
+                    sudo gpg --dearmor -o /usr/share/keyrings/waydroid.gpg
+                sudo apt update -qq
+            fi
             sudo apt install -y -qq \
                 waydroid lxc python3-venv lzip sqlite3 \
                 vulkan-tools mesa-vulkan-drivers \
@@ -114,7 +123,7 @@ install_dependencies() {
             ;;
         *)
             log_error "Unsupported: $distro. Supported: Ubuntu/Debian/Mint, Fedora, Arch"
-            exit 1
+            return 1
             ;;
     esac
     log_success "Dependencies installed."
@@ -191,12 +200,12 @@ main() {
     check_requirements
     
     # Fully automatic - no prompts
-    install_dependencies "$distro"
-    build_tuxnite
-    install_tuxnite
-    configure_kernel_modules
-    setup_waydroid
-    enable_daemon
+    install_dependencies "$distro" || return 1
+    build_tuxnite || return 1
+    install_tuxnite || return 1
+    configure_kernel_modules || return 1
+    setup_waydroid || return 1
+    enable_daemon || return 1
     
     echo
     echo "=========================================="
