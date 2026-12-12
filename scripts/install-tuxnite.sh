@@ -41,7 +41,10 @@ detect_distro() {
 
 # Check if running as root
 check_root() {
-    [[ $EUID -eq 0 ]] && { log_error "Don't run as root. Uses sudo when needed."; exit 1; }
+    if [[ $EUID -eq 0 ]]; then
+        log_error "Don't run as root. Uses sudo when needed."
+        return 1
+    fi
 }
 
 # Check system requirements (non-blocking warnings)
@@ -179,10 +182,10 @@ main() {
     echo "=========================================="
     echo
     
-    check_root
+    check_root || return 1
     
     local distro=$(detect_distro)
-    [[ "$distro" == "unknown" ]] && { log_error "Unsupported distro"; exit 1; }
+    [[ "$distro" == "unknown" ]] && { log_error "Unsupported distro"; return 1; }
     
     log_info "Distro: $distro"
     check_requirements
