@@ -162,7 +162,8 @@ main() {
     log_info "Run 'tuxnite --version' to verify the update"
 }
 
-# Handle being piped from curl
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+# Handle being piped from curl or sourced
+# BASH_SOURCE is not set when piped from curl, so we check if we're being sourced
+if [[ "${BASH_SOURCE[0]:-}" == "${0}" ]] || [[ -z "${BASH_SOURCE[0]:-}" ]]; then
     main "$@"
 fi
