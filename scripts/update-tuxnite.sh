@@ -1,6 +1,7 @@
 #!/bin/bash
 # TuxNite Update Script
 # Usage: curl -fsSL https://raw.githubusercontent.com/mikelzarb013/TuxNite/main/scripts/update-tuxnite.sh | bash
+# Or:    sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/mikelzarb013/TuxNite/main/scripts/update-tuxnite.sh)"
 
 set -euo pipefail
 
@@ -39,14 +40,13 @@ detect_install_dir() {
     return 1
 }
 
-# Check if running as root for system-wide install
-check_permissions() {
+# Check if running as root for system-wide install, re-exec with sudo if needed
+ensure_root_if_needed() {
     local install_dir="$1"
     if [[ "$install_dir" == "/usr" ]] || [[ "$install_dir" == "/usr/local" ]] || [[ "$install_dir" == "/opt/TuxNite" ]]; then
         if [[ $EUID -ne 0 ]]; then
-            log_error "System-wide installation detected. Please run with sudo:"
-            log_error "  sudo curl -fsSL https://raw.githubusercontent.com/mikelzarb013/TuxNite/main/scripts/update-tuxnite.sh | bash"
-            exit 1
+            log_info "System-wide installation detected. Re-running with sudo..."
+            exec sudo -E bash "$0" "$@"
         fi
     fi
 }
@@ -64,7 +64,8 @@ main() {
     fi
     log_info "Found TuxNite installation at: $INSTALL_DIR"
     
-    check_permissions "$INSTALL_DIR"
+    # Ensure root for system-wide installs (re-executes with sudo if needed)
+    ensure_root_if_needed "$INSTALL_DIR"
     
     # Determine source directory
     if [[ -d "$INSTALL_DIR/src/tuxnite" ]] || [[ -f "$INSTALL_DIR/Cargo.toml" ]]; then
