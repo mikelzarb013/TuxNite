@@ -55,7 +55,7 @@ TuxNite is a **complete Linux desktop application** that provides a dedicated An
 ### Hardware
 - **CPU**: x86_64 with virtualization support (KVM)
 - **RAM**: 8 GB minimum (16 GB recommended)
-- **GPU**: 
+- **GPU**:
   - AMD (RADV) - Best support via Venus/Vulkan
   - Intel (ANV) - Good support via Venus/Vulkan
   - NVIDIA - ANGLE over Venus or SwiftShader fallback
@@ -94,6 +94,22 @@ sudo rm -rf /usr/local/lib/tuxnite
 systemctl --user disable --now tuxnited.service 2>/dev/null
 ```
 
+### Update TuxNite
+
+```bash
+# Quick update - pulls latest changes and rebuilds
+curl -fsSL https://raw.githubusercontent.com/mikelzarb013/TuxNite/main/scripts/update-tuxnite.sh | bash
+```
+
+**What the update script does:**
+1. Stops the tuxnited service
+2. Pulls latest changes from GitHub
+3. Rebuilds Rust components (cargo build --release)
+4. Rebuilds Qt GUI (meson compile)
+5. Reinstalls binaries and systemd service
+6. Restarts the service
+7. Preserves your configuration and Android container data
+
 ### Manual Build
 
 ```bash
@@ -118,6 +134,17 @@ sudo meson install -C build
 
 # Enable services
 systemctl --user enable --now tuxnited.service
+```
+
+### Manual Update (if built from source)
+
+```bash
+cd /path/to/TuxNite
+git pull origin main
+cargo build --workspace --release
+meson compile -C build
+sudo meson install -C build
+systemctl --user restart tuxnited.service
 ```
 
 ## First-Time Setup
