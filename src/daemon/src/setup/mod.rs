@@ -177,23 +177,129 @@ impl SetupManager {
 
     async fn configure_kernel_modules(&self) -> tuxnite_shared::error::Result<()> {
         info!("Configuring kernel modules (binder, ashmem)");
-        
-        // Load binder module
-        run_sudo_command("modprobe", &["binder_linux"])?;
-        run_sudo_command("modprobe", &["ashmem_linux"])?;
-        
-        // Create device nodes if they don't exist
-        if !std::path::Path::new("/dev/binder").exists() {
-            run_sudo_command("mknod", &["/dev/binder", "c", "251", "0"])?;
-            run_sudo_command("chmod", &["666", "/dev/binder"])?;
-        }
-        
-        if !std::path::Path::new("/dev/ashmem").exists() {
-            run_sudo_command("mknod", &["/dev/ashmem", "c", "10", "59"])?;
-            run_sudo_command("chmod", &["666", "/dev/ashmem"])?;
+
+        // First check if already loaded (device nodes exist)
+        let binder_exists = std::path::Path::new("/dev/binder").exists() || std::path::Path::new("/dev/anbox-binder").exists();
+        let ashmem_exists = std::path::Path::new("/dev/ashmem").exists() || std::path::Path::new("/dev/anbox-ashmem").exists();
+
+        if binder_exists && ashmem_exists {
+            info!("Kernel modules already loaded and device nodes exist");
+            return Ok(());
         }
 
-        Ok(())
+        // Try binderfs first (modern kernels 5.10+) - provides both binder and ashmem
+        if std::path::Path::new("/sys/fs/binderfs").exists() || std::path::Path::new("/dev/binderfs").exists() {
+            info!("binderfs detected, using modern binderfs approach");
+            return self.configure_binderfs().await;
+        }
+
+        // Traditional modprobe approach
+        self.load_traditional_modules(binder_exists, ashmem_exists).await
+    }
+
+    async fn configure_binderfs(&self) -> tuxnite_shared::error::Result<()> {
+        info!("Configuring binderfs");
+
+        // Mount binderfs if not already mounted
+        if !std::path::Path::new("/dev/binderfs").exists() {
+            run_sudo_command("mount", &["-t", "binder", "binder", "/dev/binderfs"])?;
+        }
+
+        // Create device nodes via binderfs
+        run_sudo_command("mknod", &["/dev/binder", "c", "251", "0"])?;
+        run_sudo_command("mknod", &["/dev/ashmem", "c", "10", "59"])?;
+        run_sudo_command("chmod", &["666", "/dev/binder"])?;
+        run_sudo_command("chmod", &["666", "/dev/ashmem"])?;
+
+        // Verify
+        if std::path::Path::new("/dev/binder").exists() && std::path::Path::new("/dev/ashmem").exists() {
+            info!("binderfs configured successfully");
+            Ok(())
+        } else {
+            Err(tuxnite_shared::error::Error::msg("binderfs setup failed"))
+        }
+    }
+
+    async fn load_traditional_modules(&self, binder_exists: bool, ashmem_exists: bool) -> tuxnite_shared::error::Result<()> {
+        // Load binder module
+        if !binder_exists {
+            info!("Loading binder_linux module");
+            match run_sudo_command("modprobe", &["binder_linux"]) {
+                Ok(_) => info!("binder_linux loaded"),
+                Err(e) => {
+                    warn!("Failed to load binder_linux: {}", e);
+                    // Try creating device node manually
+                    if !std::path::Path::new("/dev/binder").exists() {
+                        run_sudo_command("mknod", &["/dev/binder", "c", "251", "0"])?;
+                        run_sudo_command("chmod", &["666", "/dev/binder"])?;
+                    }
+                }
+            }
+        }
+
+        // Load ashmem module - may not exist on newer kernels (7.x+)
+        if !ashmem_exists {
+            info!("Loading ashmem_linux module");
+            match run_sudo_command("modprobe", &["ashmem_linux"]) {
+                Ok(_) => info!("ashmem_linux loaded"),
+                Err(e) => {
+                    warn!("Failed to load ashmem_linux (may not exist in kernel 7.x+): {}", e);
+
+                    // Check if ashmem module exists in kernel
+                    let kernel_release = std::process::Command::new("uname")
+                        .arg("-r")
+                        .output()
+                        .ok()
+                        .and_then(|o| String::from_utf8(o.stdout).ok())
+                        .unwrap_or_default()
+                        .trim()
+                        .to_string();
+
+                    let modules_path = format!("/lib/modules/{}/kernel", kernel_release);
+
+                    let ashmem_module_exists = std::path::Path::new(&modules_path)
+                        .join("drivers/staging/android/ashmem_linux.ko")
+                        .exists()
+                        || std::path::Path::new(&modules_path)
+                        .join("drivers/android/ashmem_linux.ko")
+                        .exists();
+
+                    if !ashmem_module_exists {
+                        warn!("ashmem_linux module not found in kernel - expected on kernel 7.x+");
+                        warn!("Waydroid may work with binderfs only, or you may need kernel 6.8/6.11");
+
+                        // Try binderfs as fallback
+                        if std::path::Path::new("/sys/fs/binderfs").exists() {
+                            return self.configure_binderfs().await;
+                        }
+                    } else {
+                        // Module exists but failed to load - try manual node creation
+                        if !std::path::Path::new("/dev/ashmem").exists() {
+                            run_sudo_command("mknod", &["/dev/ashmem", "c", "10", "59"])?;
+                            run_sudo_command("chmod", &["666", "/dev/ashmem"])?;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Final verification
+        let binder_ok = std::path::Path::new("/dev/binder").exists() || std::path::Path::new("/dev/anbox-binder").exists();
+        let ashmem_ok = std::path::Path::new("/dev/ashmem").exists() || std::path::Path::new("/dev/anbox-ashmem").exists();
+
+        if binder_ok && ashmem_ok {
+            info!("Kernel modules configured successfully");
+            Ok(())
+        } else if binder_ok && !ashmem_ok {
+            warn!("binder loaded but ashmem missing - waydroid may have limited functionality");
+            // Don't fail - some waydroid versions work without ashmem
+            Ok(())
+        } else {
+            Err(tuxnite_shared::error::Error::msg(
+                "Failed to configure kernel modules. Please ensure binder_linux and ashmem_linux are available.
+                On kernel 7.x+, ashmem may be missing - try installing kernel 6.8 or 6.11, or enable binderfs."
+            ))
+        }
     }
 
     async fn init_waydroid(&self) -> tuxnite_shared::error::Result<()> {
