@@ -260,7 +260,7 @@ impl SetupManager {
             info!("binderfs configured successfully");
             Ok(())
         } else {
-            Err(tuxnite_shared::error::Error::msg("binderfs setup failed"))
+            Err(TuxNiteError::Setup("binderfs setup failed".to_string()))
         }
     }
 
@@ -339,9 +339,10 @@ impl SetupManager {
             // Don't fail - some waydroid versions work without ashmem
             Ok(())
         } else {
-            Err(tuxnite_shared::error::Error::msg(
-                "Failed to configure kernel modules. Please ensure binder_linux and ashmem_linux are available.
-                On kernel 7.x+, ashmem may be missing - try installing kernel 6.8 or 6.11, or enable binderfs."
+            Err(TuxNiteError::Setup(
+                "Failed to configure kernel modules. Please ensure binder_linux and ashmem_linux are available.\n\
+                 On kernel 7.x+, ashmem may be missing - try installing kernel 6.8 or 6.11, or enable binderfs."
+                    .to_string(),
             ))
         }
     }
