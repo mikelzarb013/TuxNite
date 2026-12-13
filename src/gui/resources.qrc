@@ -1,5 +1,5 @@
 <RCC>
     <qresource prefix="/icons">
-        <file>../../assets/icons/tuxnite.svg</file>
+        <file alias="tuxnite.svg">../../assets/icons/tuxnite.svg</file>
     </qresource>
 </RCC>

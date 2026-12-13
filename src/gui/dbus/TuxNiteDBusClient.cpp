@@ -8,14 +8,15 @@
 #include <QTimer>
 
 TuxNiteDBusClient::TuxNiteDBusClient(QObject *parent)
-    : QObject(parent) {
-    setupConnections();
-    
-    // Retry connection
+    : QObject(parent), m_interface(nullptr), m_connected(false), m_reconnectTimer(nullptr) {
+    // Create retry timer first
     m_reconnectTimer = new QTimer(this);
     m_reconnectTimer->setInterval(2000);
     m_reconnectTimer->setSingleShot(true);
     connect(m_reconnectTimer, &QTimer::timeout, this, &TuxNiteDBusClient::setupConnections);
+    
+    // Then setup connections
+    setupConnections();
     m_reconnectTimer->start();
 }
 
@@ -35,7 +36,9 @@ void TuxNiteDBusClient::setupConnections() {
     if (!m_interface->isValid()) {
         m_connected = false;
         qWarning() << "D-Bus interface not valid, retrying...";
-        m_reconnectTimer->start();
+        if (m_reconnectTimer) {
+            m_reconnectTimer->start();
+        }
         return;
     }
 
@@ -103,12 +106,12 @@ void TuxNiteDBusClient::setupConnections() {
 
 void TuxNiteDBusClient::requestInitialState() {
     if (!m_connected) return;
-    
+
     QDBusReply<QString> stateReply = m_interface->call("state");
     if (stateReply.isValid()) {
         emit stateChanged(stateReply.value());
     }
-    
+
     QDBusReply<QString> healthReply = m_interface->call("health_json");
     if (healthReply.isValid()) {
         emit healthChanged(healthReply.value());
