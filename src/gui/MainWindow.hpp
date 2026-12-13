@@ -36,6 +36,7 @@ public slots:
     void launchFortnite();
     void launchChrome();
     void openPlayStore();
+    void runFirstTimeSetup();
     void onStateChanged(const QString &state);
     void onHealthChanged(const QString &healthJson);
     void onError(const QString &errorName, const QString &message);

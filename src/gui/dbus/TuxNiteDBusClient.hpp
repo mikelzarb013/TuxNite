@@ -29,6 +29,7 @@ public:
     Q_INVOKABLE void launchFortnite();
     Q_INVOKABLE void launchChrome();
     Q_INVOKABLE void openPlayStore();
+    Q_INVOKABLE void runFirstTimeSetup();
     Q_INVOKABLE void setResolution(int width, int height);
     Q_INVOKABLE void setFpsLimit(int limit);
     Q_INVOKABLE void setVsync(bool enabled);

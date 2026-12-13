@@ -121,6 +121,7 @@ void MainWindow::setupConnections() {
     connect(m_dashboardPage, &DashboardPage::startRequested, this, &MainWindow::startAndroid);
     connect(m_dashboardPage, &DashboardPage::stopRequested, this, &MainWindow::stopAndroid);
     connect(m_dashboardPage, &DashboardPage::restartRequested, this, &MainWindow::restartAndroid);
+    connect(m_dashboardPage, &DashboardPage::setupRequested, this, &MainWindow::runFirstTimeSetup);
     connect(m_dashboardPage, &DashboardPage::launchFortniteRequested, this, &MainWindow::launchFortnite);
     connect(m_dashboardPage, &DashboardPage::launchChromeRequested, this, &MainWindow::launchChrome);
     connect(m_dashboardPage, &DashboardPage::openPlayStoreRequested, this, &MainWindow::openPlayStore);
@@ -368,6 +369,10 @@ void MainWindow::launchChrome() {
 
 void MainWindow::openPlayStore() {
     m_dbusClient->openPlayStore();
+}
+
+void MainWindow::runFirstTimeSetup() {
+    m_dbusClient->runFirstTimeSetup();
 }
 
 void MainWindow::onStateChanged(const QString &state) {

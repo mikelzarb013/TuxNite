@@ -224,3 +224,8 @@ void TuxNiteDBusClient::onSetupComplete(const QDBusMessage &msg) {
         emit setupComplete(msg.arguments().at(0).toMap());
     }
 }
+
+void TuxNiteDBusClient::runFirstTimeSetup() {
+    if (!m_connected) return;
+    m_interface->call("RunFirstTimeSetup");
+}
