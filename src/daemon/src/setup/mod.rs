@@ -1,5 +1,6 @@
 //! Setup Manager - Automated first-time setup
 
+use std::path::Path;
 use std::sync::Arc;
 use tokio::time::Duration;
 use tracing::{info, error, debug, warn};
@@ -158,6 +159,9 @@ impl SetupManager {
 
         match distro {
             LinuxDistro::Ubuntu | LinuxDistro::Debian | LinuxDistro::LinuxMint => {
+                // Add waydroid repository if not present
+                self.add_waydroid_repo_ubuntu().await?;
+                
                 run_sudo_command("apt", &["update"])?;
                 run_sudo_command("apt", &["install", "-y", "waydroid", "lxc", "python3-venv", "lzip", "sqlite3", "vulkan-tools", "mesa-vulkan-drivers"])?;
             }
@@ -172,6 +176,46 @@ impl SetupManager {
             }
         }
 
+        Ok(())
+    }
+
+    async fn add_waydroid_repo_ubuntu(&self) -> tuxnite_shared::error::Result<()> {
+        info!("Adding waydroid repository");
+        
+        // Check if repo already exists
+        let sources_list = "/etc/apt/sources.list.d/waydroid.list";
+        if Path::new(sources_list).exists() {
+            info!("Waydroid repository already configured");
+            return Ok(());
+        }
+
+        // Add GPG key
+        run_sudo_command("bash", &["-c", "curl -fsSL https://repo.waydro.id/waydroid.gpg | gpg --dearmor | tee /usr/share/keyrings/waydroid.gpg > /dev/null"])?;
+        
+        // Detect Ubuntu/Debian codename
+        let codename = std::fs::read_to_string("/etc/os-release")
+            .map(|content| {
+                for line in content.lines() {
+                    if line.starts_with("VERSION_CODENAME=") || line.starts_with("UBUNTU_CODENAME=") {
+                        return line.split('=').nth(1).unwrap_or("").trim_matches('"').to_string();
+                    }
+                }
+                // Fallback
+                std::process::Command::new("lsb_release")
+                    .arg("-cs")
+                    .output()
+                    .ok()
+                    .and_then(|o| String::from_utf8(o.stdout).ok())
+                    .map(|s| s.trim().to_string())
+                    .unwrap_or_else(|| "trixie".to_string()) // Default to Debian trixie
+            })
+            .unwrap_or_else(|_| "trixie".to_string());
+
+        // Add repository
+        let repo_line = format!("deb [signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id/ {} main", codename);
+        run_sudo_command("bash", &["-c", &format!("echo '{}' | tee {}", repo_line, sources_list)])?;
+        
+        info!("Waydroid repository added for {}", codename);
         Ok(())
     }
 
