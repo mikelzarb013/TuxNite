@@ -51,6 +51,46 @@ ensure_root_if_needed() {
     fi
 }
 
+# Find source directory
+find_source_dir() {
+    local install_dir="$1"
+    local original_user="${SUDO_USER:-$USER}"
+    local user_home="/home/$original_user"
+    
+    # If we're in the source dir already
+    if [[ -f "Cargo.toml" ]] && [[ -f "meson.build" ]]; then
+        echo "$(pwd)"
+        return 0
+    fi
+    
+    # Common source locations
+    local candidates=(
+        "$HOME/TuxNite"
+        "$HOME/src/TuxNite"
+        "$HOME/git/TuxNite"
+        "$HOME/projects/TuxNite"
+        "/opt/TuxNite"
+        "$install_dir"
+    )
+    
+    for dir in "${candidates[@]}"; do
+        if [[ -f "$dir/Cargo.toml" ]] && [[ -f "$dir/meson.build" ]]; then
+            echo "$dir"
+            return 0
+        fi
+    done
+    
+    # Try to find any TuxNite source in user's home
+    while IFS= read -r -d '' dir; do
+        if [[ -f "$dir/Cargo.toml" ]] && [[ -f "$dir/meson.build" ]]; then
+            echo "$dir"
+            return 0
+        fi
+    done < <(find "$user_home" -maxdepth 3 -type d -name "TuxNite" -print0 2>/dev/null)
+    
+    return 1
+}
+
 # Main update function
 main() {
     log_info "Starting TuxNite update..."
@@ -67,23 +107,14 @@ main() {
     # Ensure root for system-wide installs (re-executes with sudo if needed)
     ensure_root_if_needed "$INSTALL_DIR"
     
-    # Determine source directory
-    if [[ -d "$INSTALL_DIR/src/tuxnite" ]] || [[ -f "$INSTALL_DIR/Cargo.toml" ]]; then
-        SRC_DIR="$INSTALL_DIR"
-    elif [[ -d "$INSTALL_DIR/share/tuxnite" ]]; then
-        # Try to find source in common locations
-        for dir in "$HOME/TuxNite" "$HOME/src/TuxNite" "/opt/TuxNite"; do
-            if [[ -f "$dir/Cargo.toml" ]]; then
-                SRC_DIR="$dir"
-                break
-            fi
-        done
-    fi
-    
-    if [[ -z "${SRC_DIR:-}" ]]; then
+    # Find source directory
+    log_info "Looking for TuxNite source directory..."
+    SRC_DIR=$(find_source_dir "$INSTALL_DIR")
+    if [[ -z "$SRC_DIR" ]]; then
         log_error "Could not find TuxNite source directory"
-        log_error "Expected to find Cargo.toml in installation directory or ~/TuxNite"
-        log_error "Please run from source directory or specify manually"
+        log_error "Checked common locations: ~/TuxNite, ~/src/TuxNite, ~/git/TuxNite, ~/projects/TuxNite, /opt/TuxNite"
+        log_error "Please run from source directory or clone the repository first:"
+        log_error "  git clone https://github.com/mikelzarb013/TuxNite.git ~/TuxNite"
         exit 1
     fi
     
