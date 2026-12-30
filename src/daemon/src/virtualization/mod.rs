@@ -26,12 +26,17 @@ impl VirtualizationManager {
 
     pub async fn start_android(&self) -> tuxnite_shared::error::Result<()> {
         info!("Starting Android container via Waydroid");
-        
+
+        if !tuxnite_shared::util::waydroid_available() {
+            warn!("Waydroid command not available - cannot start Android container");
+            return Ok(());
+        }
+
         // Ensure container service is running
         if !is_waydroid_container_running() {
             debug!("Starting waydroid-container service");
-            run_sudo_command("systemctl", &["--user", "start", "waydroid-container"])?;
-            
+            run_sudo_command("waydroid", &["container", "start"])?;
+
             // Wait for container to be ready
             tokio::time::sleep(tokio::time::Duration::from_secs(3)).await;
         }
@@ -40,22 +45,27 @@ impl VirtualizationManager {
         if !is_waydroid_session_running() {
             debug!("Starting Waydroid session");
             start_waydroid_session()?;
-            
+
             // Wait for boot
             tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
         }
 
         *self.container_running.write().await = true;
-        
+
         // Emit health changed
         self.signals.emit_health_changed(&self.state.get_health_json().await).await?;
-        
+
         Ok(())
     }
 
     pub async fn stop_android(&self) -> tuxnite_shared::error::Result<()> {
         info!("Stopping Android container");
-        
+
+        if !tuxnite_shared::util::waydroid_available() {
+            *self.container_running.write().await = false;
+            return Ok(());
+        }
+
         if is_waydroid_session_running() {
             debug!("Stopping Waydroid session");
             stop_waydroid_session()?;
@@ -63,10 +73,10 @@ impl VirtualizationManager {
         }
 
         *self.container_running.write().await = false;
-        
+
         // Emit health changed
         self.signals.emit_health_changed(&self.state.get_health_json().await).await?;
-        
+
         Ok(())
     }
 
@@ -84,6 +94,12 @@ impl VirtualizationManager {
 
     pub async fn upgrade_waydroid(&self) -> tuxnite_shared::error::Result<()> {
         info!("Upgrading Waydroid images");
+
+        if !tuxnite_shared::util::waydroid_available() {
+            warn!("Waydroid command not available - skipping Waydroid upgrade");
+            return Ok(());
+        }
+
         upgrade_waydroid()?;
         Ok(())
     }

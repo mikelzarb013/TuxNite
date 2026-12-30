@@ -49,24 +49,52 @@ pub fn command_exists(cmd: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// Check if waydroid command is available and functional
+pub fn waydroid_available() -> bool {
+    if !command_exists("waydroid") {
+        return false;
+    }
+    // Actually test that waydroid runs (Python dependencies may be missing)
+    match run_command("waydroid", &["--version"]) {
+        Ok(_) => true,
+        Err(_) => false,
+    }
+}
+
 /// Get Waydroid property
 pub fn get_waydroid_prop(key: &str) -> Result<String> {
+    if !waydroid_available() {
+        return Err(TuxNiteError::Process(format!(
+            "waydroid command not available - required for '{}'", key
+        )));
+    }
     run_command("waydroid", &["prop", "get", key])
 }
 
 /// Set Waydroid property
 pub fn set_waydroid_prop(key: &str, value: &str) -> Result<()> {
+    if !waydroid_available() {
+        return Err(TuxNiteError::Process(format!(
+            "waydroid command not available - required for setting '{}'", key
+        )));
+    }
     run_command("waydroid", &["prop", "set", key, value])?;
     Ok(())
 }
 
 /// Run command in Waydroid shell
 pub fn waydroid_shell(cmd: &str) -> Result<String> {
+    if !waydroid_available() {
+        return Err(TuxNiteError::Process("waydroid command not available"));
+    }
     run_command("waydroid", &["shell", "--", "sh", "-c", cmd])
 }
 
 /// Check if Waydroid session is running
 pub fn is_waydroid_session_running() -> bool {
+    if !waydroid_available() {
+        return false;
+    }
     run_command("waydroid", &["session", "status"])
         .map(|output| output.contains("RUNNING"))
         .unwrap_or(false)
@@ -74,37 +102,59 @@ pub fn is_waydroid_session_running() -> bool {
 
 /// Check if Waydroid container is running
 pub fn is_waydroid_container_running() -> bool {
-    run_command("systemctl", &["--user", "is-active", "waydroid-container"])
-        .map(|output| output.trim() == "active")
+    // Use waydroid container status directly instead of systemctl
+    // (works in environments where systemd isn't PID 1)
+    if !waydroid_available() {
+        return false;
+    }
+    run_command("waydroid", &["container", "status"])
+        .map(|output| output.trim() == "RUNNING")
         .unwrap_or(false)
 }
 
 /// Start Waydroid session
 pub fn start_waydroid_session() -> Result<()> {
+    if !waydroid_available() {
+        return Err(TuxNiteError::Process("waydroid command not available"));
+    }
     run_command("waydroid", &["session", "start"])?;
     Ok(())
 }
 
 /// Stop Waydroid session
 pub fn stop_waydroid_session() -> Result<()> {
+    if !waydroid_available() {
+        return Err(TuxNiteError::Process("waydroid command not available"));
+    }
     run_command("waydroid", &["session", "stop"])?;
     Ok(())
 }
 
 /// Restart Waydroid container service
 pub fn restart_waydroid_container() -> Result<()> {
-    run_sudo_command("systemctl", &["--user", "restart", "waydroid-container"])?;
+    // Use waydroid container command directly instead of systemctl
+    // (works in environments where systemd isn't PID 1)
+    if !waydroid_available() {
+        return Err(TuxNiteError::Process("waydroid command not available"));
+    }
+    run_sudo_command("waydroid", &["container", "restart"])?;
     Ok(())
 }
 
 /// Upgrade Waydroid images
 pub fn upgrade_waydroid() -> Result<()> {
+    if !waydroid_available() {
+        return Err(TuxNiteError::Process("waydroid command not available"));
+    }
     run_sudo_command("waydroid", &["upgrade", "-o"])?;
     Ok(())
 }
 
 /// Initialize Waydroid
 pub fn init_waydroid(image_type: &str, force: bool) -> Result<()> {
+    if !waydroid_available() {
+        return Err(TuxNiteError::Process("waydroid command not available"));
+    }
     let mut args = vec!["init", "-s", image_type];
     if force {
         args.push("-f");
@@ -175,12 +225,16 @@ pub fn check_kvm() -> bool {
 
 /// Check if binder kernel module is loaded
 pub fn check_binder_module() -> bool {
-    Path::new("/dev/binder").exists() || Path::new("/dev/anbox-binder").exists()
+    Path::new("/dev/binder").exists() 
+        || Path::new("/dev/anbox-binder").exists()
+        || Path::new("/dev/binderfs/binder").exists()
 }
 
 /// Check if ashmem kernel module is loaded
 pub fn check_ashmem_module() -> bool {
-    Path::new("/dev/ashmem").exists() || Path::new("/dev/anbox-ashmem").exists()
+    Path::new("/dev/ashmem").exists() 
+        || Path::new("/dev/anbox-ashmem").exists()
+        || Path::new("/dev/binderfs/ashmem").exists()
 }
 
 /// Detect if running in Wayland session
