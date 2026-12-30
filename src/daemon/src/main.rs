@@ -48,8 +48,9 @@ async fn main() -> tuxnite_shared::error::Result<()> {
     // Create manager implementation
     let mut manager = ManagerImpl::new(config.clone()).await?;
 
-    // Connect to session bus
+    // Connect to session bus and register interface
     let connection = Builder::session()?
+        .serve_at(DBUS_PATH, manager)?
         .name(DBUS_SERVICE)?
         .build()
         .await?;
@@ -62,10 +63,8 @@ async fn main() -> tuxnite_shared::error::Result<()> {
     // Set connection on manager for signal emission
     manager.set_connection(connection_arc.clone()).await;
 
-    // Register D-Bus interface (takes ownership of manager, wraps in Arc<RwLock> internally)
-    let _ = connection_arc.object_server().at(DBUS_PATH, manager).await?;
+    // Interface already registered via serve_at() above
 
-    // D-Bus interface is registered via object_server().at()
 
     // Create a separate manager instance for background tasks
     let mut bg_manager = ManagerImpl::new(config).await?;
