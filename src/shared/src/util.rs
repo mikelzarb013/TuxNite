@@ -66,7 +66,7 @@ pub fn get_waydroid_prop(key: &str) -> Result<String> {
     if !waydroid_available() {
         return Err(TuxNiteError::Process(format!(
             "waydroid command not available - required for '{}'", key
-        )));
+        )).into());
     }
     run_command("waydroid", &["prop", "get", key])
 }
@@ -76,7 +76,7 @@ pub fn set_waydroid_prop(key: &str, value: &str) -> Result<()> {
     if !waydroid_available() {
         return Err(TuxNiteError::Process(format!(
             "waydroid command not available - required for setting '{}'", key
-        )));
+        )).into());
     }
     run_command("waydroid", &["prop", "set", key, value])?;
     Ok(())
@@ -85,7 +85,7 @@ pub fn set_waydroid_prop(key: &str, value: &str) -> Result<()> {
 /// Run command in Waydroid shell
 pub fn waydroid_shell(cmd: &str) -> Result<String> {
     if !waydroid_available() {
-        return Err(TuxNiteError::Process("waydroid command not available"));
+        return Err(TuxNiteError::Process("waydroid command not available".to_string()).into());
     }
     run_command("waydroid", &["shell", "--", "sh", "-c", cmd])
 }
@@ -115,7 +115,7 @@ pub fn is_waydroid_container_running() -> bool {
 /// Start Waydroid session
 pub fn start_waydroid_session() -> Result<()> {
     if !waydroid_available() {
-        return Err(TuxNiteError::Process("waydroid command not available"));
+        return Err(TuxNiteError::Process("waydroid command not available".to_string()).into());
     }
     run_command("waydroid", &["session", "start"])?;
     Ok(())
@@ -124,7 +124,7 @@ pub fn start_waydroid_session() -> Result<()> {
 /// Stop Waydroid session
 pub fn stop_waydroid_session() -> Result<()> {
     if !waydroid_available() {
-        return Err(TuxNiteError::Process("waydroid command not available"));
+        return Err(TuxNiteError::Process("waydroid command not available".to_string()).into());
     }
     run_command("waydroid", &["session", "stop"])?;
     Ok(())
@@ -135,7 +135,7 @@ pub fn restart_waydroid_container() -> Result<()> {
     // Use waydroid container command directly instead of systemctl
     // (works in environments where systemd isn't PID 1)
     if !waydroid_available() {
-        return Err(TuxNiteError::Process("waydroid command not available"));
+        return Err(TuxNiteError::Process("waydroid command not available".to_string()).into());
     }
     run_sudo_command("waydroid", &["container", "restart"])?;
     Ok(())
@@ -144,7 +144,7 @@ pub fn restart_waydroid_container() -> Result<()> {
 /// Upgrade Waydroid images
 pub fn upgrade_waydroid() -> Result<()> {
     if !waydroid_available() {
-        return Err(TuxNiteError::Process("waydroid command not available"));
+        return Err(TuxNiteError::Process("waydroid command not available".to_string()).into());
     }
     run_sudo_command("waydroid", &["upgrade", "-o"])?;
     Ok(())
@@ -153,7 +153,7 @@ pub fn upgrade_waydroid() -> Result<()> {
 /// Initialize Waydroid
 pub fn init_waydroid(image_type: &str, force: bool) -> Result<()> {
     if !waydroid_available() {
-        return Err(TuxNiteError::Process("waydroid command not available"));
+        return Err(TuxNiteError::Process("waydroid command not available".to_string()).into());
     }
     let mut args = vec!["init", "-s", image_type];
     if force {
