@@ -82,9 +82,9 @@ impl ManagerImpl {
         })
     }
 
-    pub fn set_connection(&mut self, connection: Arc<Connection>) {
+    pub async fn set_connection(&mut self, connection: Arc<Connection>) {
         self.connection = Some(connection.clone());
-        self.signals.set_connection(connection);
+        self.signals.set_connection(connection).await;
     }
 
     pub async fn start_health_monitor(&self) -> tuxnite_shared::error::Result<()> {

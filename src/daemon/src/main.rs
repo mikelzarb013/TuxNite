@@ -60,7 +60,7 @@ async fn main() -> tuxnite_shared::error::Result<()> {
     let connection_arc = Arc::new(connection);
 
     // Set connection on manager for signal emission
-    manager.set_connection(connection_arc.clone());
+    manager.set_connection(connection_arc.clone()).await;
 
     // Register D-Bus interface (takes ownership of manager, wraps in Arc<RwLock> internally)
     let _ = connection_arc.object_server().at(DBUS_PATH, manager).await?;
@@ -70,7 +70,7 @@ async fn main() -> tuxnite_shared::error::Result<()> {
     // Create a separate manager instance for background tasks
     let mut bg_manager = ManagerImpl::new(config).await?;
     // Also set connection on background manager for signal emission
-    bg_manager.set_connection(connection_arc.clone());
+    bg_manager.set_connection(connection_arc.clone()).await;
     let bg_manager = Arc::new(bg_manager);
 
     // Start background tasks

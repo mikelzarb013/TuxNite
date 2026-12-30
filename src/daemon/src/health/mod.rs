@@ -52,7 +52,7 @@ impl HealthManager {
             warn!("Waydroid container not running, attempting recovery");
             signals.emit_error("ContainerStopped", "Waydroid container stopped unexpectedly").await?;
             
-            run_sudo_command("systemctl", &["--user", "start", "waydroid-container"])?;
+            run_sudo_command("waydroid", &["container", "start"])?;
             tokio::time::sleep(Duration::from_secs(5)).await;
         }
 

@@ -18,8 +18,8 @@ impl SignalEmitter {
         }
     }
 
-    pub fn set_connection(&self, connection: Arc<Connection>) {
-        *self.connection.blocking_write() = Some(connection);
+    pub async fn set_connection(&self, connection: Arc<Connection>) {
+        *self.connection.write().await = Some(connection);
     }
 
     async fn get_connection(&self) -> Option<Arc<Connection>> {

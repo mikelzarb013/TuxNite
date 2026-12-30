@@ -18,18 +18,30 @@ trait Manager {
     async fn restart_android(&self) -> zbus::Result<()>;
     
     // Properties
-    async fn state(&self) -> zbus::Result<String>;
-    async fn health_json(&self) -> zbus::Result<String>;
-    async fn graphics_backend(&self) -> zbus::Result<String>;
-    async fn arm_translation(&self) -> zbus::Result<String>;
-    async fn performance_profile(&self) -> zbus::Result<String>;
-    async fn current_resolution(&self) -> zbus::Result<String>;
-    async fn current_fps_limit(&self) -> zbus::Result<u32>;
-    async fn gpu_usage(&self) -> zbus::Result<f64>;
-    async fn cpu_usage(&self) -> zbus::Result<f64>;
-    async fn ram_usage(&self) -> zbus::Result<u64>;
-    async fn fps(&self) -> zbus::Result<f64>;
-    async fn frame_time_ms(&self) -> zbus::Result<f64>;
+    #[zbus(property)]
+    fn state(&self) -> zbus::Result<String>;
+    #[zbus(property)]
+    fn health_json(&self) -> zbus::Result<String>;
+    #[zbus(property)]
+    fn graphics_backend(&self) -> zbus::Result<String>;
+    #[zbus(property)]
+    fn arm_translation(&self) -> zbus::Result<String>;
+    #[zbus(property)]
+    fn performance_profile(&self) -> zbus::Result<String>;
+    #[zbus(property)]
+    fn current_resolution(&self) -> zbus::Result<String>;
+    #[zbus(property)]
+    fn current_fps_limit(&self) -> zbus::Result<u32>;
+    #[zbus(property)]
+    fn gpu_usage(&self) -> zbus::Result<f64>;
+    #[zbus(property)]
+    fn cpu_usage(&self) -> zbus::Result<f64>;
+    #[zbus(property)]
+    fn ram_usage(&self) -> zbus::Result<u64>;
+    #[zbus(property)]
+    fn fps(&self) -> zbus::Result<f64>;
+    #[zbus(property)]
+    fn frame_time_ms(&self) -> zbus::Result<f64>;
     
     // Additional methods
     async fn launch_fortnite(&self) -> zbus::Result<()>;
